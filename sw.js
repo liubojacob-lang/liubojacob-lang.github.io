@@ -1,5 +1,5 @@
 /* Service Worker for FullStack AI Blog */
-const CACHE_VERSION = 'v1.1.0';
+const CACHE_VERSION = 'v1.2.0';
 const CACHE_NAME = 'fullstack-ai-' + CACHE_VERSION;
 
 // 预缓存资源列表
