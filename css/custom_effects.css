@@ -153,6 +153,23 @@ canvas.confetti-canvas {
   color: var(--ed-text-secondary) !important;
 }
 
+/* 关闭 Butterfly 默认 1s 笨重切页位移与标题缩放动画，切换页面稳如磐石 */
+#page-header,
+#page-header:not(.full_page),
+#page-header #nav,
+#page-header #nav.show,
+#page-header #site-title,
+#page-header #site-subtitle,
+#content-inner,
+#footer,
+#aside-content .card-more-btn:hover,
+#rightside > div > button:hover i,
+#rightside > div > a:hover i,
+#post-comment .comment-wrap > div {
+  animation: none !important;
+  -webkit-animation: none !important;
+}
+
 /* 移除 Waline 缺失的 /img/comment-bg.jpg 背景图并统一主题色 */
 #waline-wrap {
   --waline-theme-color: var(--ed-accent);
