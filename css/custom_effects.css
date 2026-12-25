@@ -395,8 +395,12 @@ html * {
   opacity: 0.9 !important;
 }
 
-#page-header #nav .menus_items > .menus_item > .site-page::after {
+#page-header #nav .site-page::after,
+#page-header #nav .site-page:not(.child)::after,
+#page-header #nav .site-page:not(.child):hover::after {
   display: none !important;
+  content: none !important;
+  width: 0 !important;
 }
 
 #page-header #nav .menus_items > .menus_item > .site-page:hover {
@@ -429,7 +433,8 @@ html * {
   border-radius: 8px !important;
   border: 1px solid var(--ed-border) !important;
   background: var(--ed-surface-subtle) !important;
-  color: var(--ed-text-muted) !important;
+  color: var(--ed-text-secondary) !important;
+  text-shadow: none !important;
   font-size: 0.82rem !important;
   font-weight: 450 !important;
   line-height: 1 !important;
@@ -443,15 +448,30 @@ html * {
 
 #page-header #nav #search-button .site-page.search i.fa-fw {
   font-size: 0.78rem !important;
-  opacity: 0.72 !important;
+  color: var(--ed-text-muted) !important;
+  opacity: 0.85 !important;
   width: auto !important;
   margin: 0 !important;
+  transition: color 0.16s ease !important;
 }
 
-#page-header #nav #search-button .site-page.search:hover {
+#page-header #nav #search-button .site-page.search:hover,
+#page-header.nav-fixed #nav #search-button .site-page.search:hover {
   border-color: var(--ed-border-strong) !important;
   color: var(--ed-text) !important;
-  background: var(--ed-surface) !important;
+  background: #eae7df !important;
+  text-shadow: none !important;
+}
+
+[data-theme="dark"] #page-header #nav #search-button .site-page.search:hover,
+[data-theme="dark"] #page-header.nav-fixed #nav #search-button .site-page.search:hover {
+  border-color: var(--ed-border-strong) !important;
+  color: var(--ed-text) !important;
+  background: #282d35 !important;
+}
+
+#page-header #nav #search-button .site-page.search:hover i.fa-fw {
+  color: var(--ed-accent) !important;
 }
 
 #page-header #nav #search-button .ed-kbd {
@@ -491,7 +511,11 @@ html * {
 #nav-theme-toggle:hover {
   border-color: var(--ed-border-strong) !important;
   color: var(--ed-accent) !important;
-  background: var(--ed-surface) !important;
+  background: #eae7df !important;
+}
+
+[data-theme="dark"] #nav-theme-toggle:hover {
+  background: #282d35 !important;
 }
 
 #nav-theme-toggle svg {
@@ -512,10 +536,22 @@ html * {
   justify-content: center !important;
   width: 32px !important;
   height: 32px !important;
+  padding: 0 !important;
   border-radius: 8px !important;
   border: 1px solid var(--ed-border) !important;
   background: var(--ed-surface-subtle) !important;
   color: var(--ed-text-secondary) !important;
+  text-shadow: none !important;
+}
+
+#page-header #nav #toggle-menu .site-page:hover {
+  border-color: var(--ed-border-strong) !important;
+  color: var(--ed-text) !important;
+  background: #eae7df !important;
+}
+
+[data-theme="dark"] #page-header #nav #toggle-menu .site-page:hover {
+  background: #282d35 !important;
 }
 
 /* 下拉菜单：增加隐形悬停桥避免鼠标移入断开，精简精致排版 */
