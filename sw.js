@@ -1,15 +1,19 @@
 /* Service Worker for FullStack AI Blog */
-const CACHE_VERSION = 'v1.4.0';
+const CACHE_VERSION = 'v1.5.0';
 const CACHE_NAME = 'fullstack-ai-' + CACHE_VERSION;
 
 // 预缓存资源列表
 const urlsToCache = [
   '/',
+  '/offline.html',
   '/manifest.json',
   '/archives/',
   '/categories/',
   '/tags/',
   '/css/index.css',
+  '/css/custom_effects.css',
+  '/css/custom_reading.css',
+  '/css/custom_link.css',
   '/js/main.js',
   '/js/utils.js',
   '/js/search/local-search.js'
@@ -249,10 +253,12 @@ self.addEventListener('message', event => {
 
     case 'GET_VERSION':
       // 返回当前版本
-      event.ports[0].postMessage({ version: CACHE_VERSION });
+      if (event.ports && event.ports[0]) {
+        event.ports[0].postMessage({ version: CACHE_VERSION });
+      }
       break;
   }
-);
+});
 
 // 后台同步（可选）
 self.addEventListener('sync', event => {

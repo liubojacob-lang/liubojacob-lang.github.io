@@ -1266,6 +1266,15 @@ html body .breadcrumb-item.active {
   line-height: 1.55;
 }
 
+.ed-diagram {
+  margin: 1.5em 0 !important;
+  padding: 20px 16px !important;
+  background: var(--ed-surface-subtle) !important;
+  border: 1px solid var(--ed-border) !important;
+  border-radius: 10px !important;
+  overflow-x: auto;
+}
+
 /* ==========================================================================
    响应式适配
    ========================================================================== */
