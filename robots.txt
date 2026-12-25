@@ -1,4 +1,4 @@
-# robots.txt for TechFlow Blog
+# robots.txt for FullStack AI
 # https://liubojacob-lang.github.io/
 
 User-agent: *

@@ -198,143 +198,93 @@ html * {
 }
 
 /* ==========================================================================
-   头部 Hero 与导航栏（紧凑编辑部比例，首屏即见文章）
+   头部与导航栏 — 纯排版编辑部页头（彻底去横幅大图模板感）
    ========================================================================== */
 
 #page-header {
-  background-color: #2a2e33 !important;
-  background-position: center !important;
-  background-size: cover !important;
+  background: var(--ed-bg) !important;
+  background-image: none !important;
+  border-bottom: 1px solid var(--ed-border) !important;
 }
 
-/* 首页 Hero 从 100vh 压缩为沉稳的 320px */
+#page-header::before {
+  display: none !important;
+}
+
+/* 首页：紧凑左对齐排版页头 */
 #page-header.full_page {
-  height: 320px !important;
-  min-height: 260px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
 }
 
 #page-header.not-home-page {
-  height: 240px !important;
+  height: auto !important;
+  min-height: 0 !important;
 }
 
 #page-header.post-bg {
-  height: 300px !important;
-}
-
-/* 柔和暗层确保文字清晰耐看，柔化各异的文章封面 */
-#page-header::before {
-  background: linear-gradient(
-    180deg,
-    rgba(20, 23, 27, 0.56) 0%,
-    rgba(20, 23, 27, 0.44) 55%,
-    rgba(20, 23, 27, 0.64) 100%
-  ) !important;
-}
-
-#page-header.full_page::before {
-  background: linear-gradient(
-    180deg,
-    rgba(24, 27, 30, 0.54) 0%,
-    rgba(24, 27, 30, 0.36) 52%,
-    rgba(24, 27, 30, 0.6) 100%
-  ) !important;
+  height: auto !important;
+  min-height: 0 !important;
 }
 
 #page-header.not-top-img {
-  background-color: var(--ed-surface) !important;
+  background: var(--ed-surface) !important;
   border-bottom: 1px solid var(--ed-border) !important;
   height: 60px !important;
-  margin-bottom: 12px !important;
+  margin-bottom: 0 !important;
 }
 
-#page-header.not-top-img::before {
-  display: none !important;
-}
-
-/* 首页居中标题区 */
-#page-header.full_page #site-info {
-  top: 54% !important;
-  transform: translateY(-50%) !important;
-  padding: 0 24px !important;
-}
-
-#page-header #site-title {
-  font-size: 2.35rem !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.025em !important;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.25) !important;
-  margin-bottom: 10px !important;
-}
-
-#page-header #site-subtitle {
-  font-size: 1rem !important;
-  font-weight: 400 !important;
-  color: rgba(255, 255, 255, 0.88) !important;
-  letter-spacing: 0.04em !important;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.22) !important;
-}
-
-/* 去掉首页多余的弹跳下箭头和重复社交图标 */
-#page-header #scroll-down,
-#page-header #site_social_icons {
-  display: none !important;
-}
-
-/* 文章页头部标题 */
-#page-header #post-info {
-  bottom: 2rem !important;
-  padding: 0 8% !important;
-}
-
-#page-header #post-info .post-title {
-  font-size: 1.95rem !important;
-  font-weight: 700 !important;
-  line-height: 1.35 !important;
-  letter-spacing: -0.015em !important;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.32) !important;
-}
-
-#page-header #page-site-info {
-  top: 56% !important;
-  transform: translateY(-50%) !important;
-}
-
-#page-header #page-site-info #site-title {
-  font-size: 1.9rem !important;
-}
-
-/* 顶部导航栏 */
-#nav {
+/* 顶部导航栏：纸感白底 + 深色文字，无论滚动与否始终一致 */
+#page-header #nav {
+  position: relative !important;
   height: 60px !important;
   padding: 0 32px !important;
-  font-size: 0.92rem !important;
+  font-size: 0.91rem !important;
+  background: var(--ed-surface) !important;
+  border-bottom: 1px solid var(--ed-border) !important;
+  box-shadow: none !important;
+  color: var(--ed-text) !important;
+  opacity: 1 !important;
+  animation: none !important;
 }
 
-#nav .site-name {
+#page-header #nav a,
+#page-header #nav span,
+#page-header #nav .site-page,
+#page-header #nav .site-name {
+  color: var(--ed-text-secondary) !important;
+  text-shadow: none !important;
+}
+
+#page-header #nav .site-name {
+  color: var(--ed-text) !important;
   font-weight: 700 !important;
   letter-spacing: -0.02em !important;
-  font-size: 1.05rem !important;
+  font-size: 1.04rem !important;
 }
 
-/* 导航图标克制化，减少模板堆砌感 */
+#page-header #nav a:hover,
+#page-header #nav .site-page:hover {
+  color: var(--ed-accent) !important;
+}
+
 #nav .menus_items .menus_item i.fa-fw,
 #nav #search-button i.fa-fw {
   font-size: 0.82em !important;
-  opacity: 0.72;
+  opacity: 0.65;
   margin-right: 2px;
 }
 
-#nav .menus_items .menus_item .site-page::after {
+#page-header #nav .menus_items .menus_item .site-page::after {
   height: 2px !important;
   background-color: var(--ed-accent) !important;
 }
 
-#page-header:not(.not-top-img):not(.nav-fixed) #nav .menus_items .menus_item .site-page::after {
-  background-color: rgba(255, 255, 255, 0.9) !important;
-}
-
 #page-header.nav-fixed #nav {
-  background: rgba(255, 255, 255, 0.92) !important;
+  position: fixed !important;
+  top: -60px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
   border-bottom: 1px solid var(--ed-border) !important;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04) !important;
   backdrop-filter: blur(12px) !important;
@@ -342,7 +292,7 @@ html * {
 }
 
 [data-theme="dark"] #page-header.nav-fixed #nav {
-  background: rgba(24, 27, 30, 0.92) !important;
+  background: rgba(24, 27, 30, 0.94) !important;
   border-bottom-color: var(--ed-border) !important;
 }
 
@@ -364,8 +314,101 @@ html * {
   border-radius: 6px !important;
 }
 
+/* 首页排版标题区 */
+#page-header.full_page #site-info {
+  position: relative !important;
+  top: auto !important;
+  transform: none !important;
+  max-width: 1180px !important;
+  margin: 0 auto !important;
+  padding: 40px 24px 32px !important;
+  text-align: left !important;
+}
+
+#page-header #site-title {
+  color: var(--ed-text) !important;
+  font-size: 2.15rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  text-shadow: none !important;
+  margin: 0 0 8px !important;
+  line-height: 1.25 !important;
+}
+
+#page-header #site-subtitle {
+  color: var(--ed-text-secondary) !important;
+  font-size: 0.98rem !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.01em !important;
+  text-shadow: none !important;
+  min-height: 1.6em;
+}
+
+#page-header #site-subtitle .typed-cursor {
+  color: var(--ed-accent) !important;
+}
+
+/* 去掉多余弹跳下箭头和重复社交图标 */
+#page-header #scroll-down,
+#page-header #site_social_icons {
+  display: none !important;
+}
+
+/* 文章页头部排版标题区 */
+#page-header #post-info {
+  position: relative !important;
+  bottom: auto !important;
+  max-width: 1180px !important;
+  margin: 0 auto !important;
+  padding: 36px 24px 28px !important;
+  text-align: left !important;
+}
+
+#page-header #post-info .post-title {
+  color: var(--ed-text) !important;
+  font-size: 1.95rem !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  letter-spacing: -0.02em !important;
+  text-shadow: none !important;
+  margin: 0 0 12px !important;
+  max-width: 820px;
+}
+
+#page-header #post-info #post-meta,
+#page-header #post-info #post-meta a {
+  color: var(--ed-text-muted) !important;
+  text-shadow: none !important;
+  font-size: 0.85rem !important;
+}
+
+#page-header #post-info #post-meta a:hover {
+  color: var(--ed-accent) !important;
+}
+
+/* 独立子页面头部标题区 */
+#page-header #page-site-info {
+  position: relative !important;
+  top: auto !important;
+  transform: none !important;
+  max-width: 1180px !important;
+  margin: 0 auto !important;
+  padding: 34px 24px 26px !important;
+  text-align: left !important;
+  opacity: 1 !important;
+  animation: none !important;
+}
+
+#page-header #page-site-info #site-title {
+  color: var(--ed-text) !important;
+  font-size: 1.85rem !important;
+  margin: 0 !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+
 /* ==========================================================================
-   主布局间距与文章列表卡片（统一左图右文，告别左右来回跳动）
+   主布局间距与文章列表卡片 — 极简期刊式纯文字列表（彻底去掉 AI 杂图）
    ========================================================================== */
 
 main.layout {
@@ -374,53 +417,44 @@ main.layout {
   gap: 24px;
 }
 
+/* 文章页专注阅读模式：正文舒展，右侧只留吸顶目录 TOC */
+main.layout:has(#post) #aside-content .card-widget:not(#card-toc) {
+  display: none !important;
+}
+
+main.layout:has(#post) #post {
+  padding: 34px 42px !important;
+}
+
+/* 首页/归档侧边栏瘦身：隐藏重复的最新文章与冗长的网站信息 */
+#aside-content .card-recent-post,
+#aside-content .card-webinfo {
+  display: none !important;
+}
+
 #recent-posts > .recent-post-items {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 #recent-posts .recent-post-item {
   height: auto !important;
-  min-height: 196px !important;
+  min-height: 0 !important;
   margin-top: 0 !important;
   overflow: hidden !important;
-  display: flex !important;
-  align-items: stretch !important;
+  display: block !important;
 }
 
-/* 统一封面在左侧，视觉流整齐稳定 */
+/* 隐藏列表页缩略图，避免风格不一的 AI 生成配图干扰阅读 */
 #recent-posts .recent-post-item .post_cover,
 #recent-posts .recent-post-item .post_cover.left,
 #recent-posts .recent-post-item .post_cover.right {
-  order: 0 !important;
-  width: 34% !important;
-  min-width: 240px !important;
-  max-width: 290px !important;
-  height: auto !important;
-  position: relative;
-  border-right: 1px solid var(--ed-border);
-  background: var(--ed-surface-subtle);
-}
-
-#recent-posts .recent-post-item .post_cover .post-bg {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  object-position: center !important;
-  /* 轻微柔化低饱和度，调和风格各异的封面图 */
-  filter: saturate(0.84) contrast(0.97) !important;
-  transition: transform 0.35s ease, filter 0.35s ease !important;
-}
-
-#recent-posts .recent-post-item:hover .post_cover .post-bg {
-  transform: scale(1.03) !important;
-  filter: saturate(0.96) contrast(1) !important;
+  display: none !important;
 }
 
 #recent-posts .recent-post-item > .recent-post-info {
-  width: auto !important;
-  flex: 1 !important;
+  width: 100% !important;
   padding: 22px 26px !important;
   display: flex;
   flex-direction: column;
@@ -832,7 +866,30 @@ html body .breadcrumb-item.active {
   color: var(--ed-accent) !important;
 }
 
-/* 右下角悬浮工具栏 */
+/* 右下角悬浮工具栏：常驻显示暗黑模式与阅读模式切换按钮 */
+#rightside {
+  right: 20px !important;
+  bottom: 28px !important;
+  opacity: 0.94 !important;
+  transform: none !important;
+}
+
+#rightside #rightside-config-hide {
+  height: auto !important;
+  opacity: 1 !important;
+  transform: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  margin-bottom: 6px !important;
+}
+
+#rightside #rightside-config-show {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
 #rightside > div > button,
 #rightside > div > a {
   background-color: var(--ed-surface) !important;
@@ -840,6 +897,7 @@ html body .breadcrumb-item.active {
   border: 1px solid var(--ed-border) !important;
   border-radius: 8px !important;
   box-shadow: var(--ed-shadow) !important;
+  margin-bottom: 0 !important;
 }
 
 #rightside > div > button:hover,
@@ -903,44 +961,32 @@ html body .breadcrumb-item.active {
    ========================================================================== */
 
 @media screen and (max-width: 768px) {
-  #page-header.full_page {
-    height: 240px !important;
-    min-height: 220px !important;
+  #page-header #nav {
+    padding: 0 16px !important;
   }
 
-  #page-header.post-bg {
-    height: 240px !important;
+  #page-header.full_page #site-info {
+    padding: 26px 18px 22px !important;
+  }
+
+  #page-header #post-info {
+    padding: 24px 18px 20px !important;
   }
 
   #page-header #site-title {
-    font-size: 1.75rem !important;
+    font-size: 1.65rem !important;
   }
 
   #page-header #post-info .post-title {
-    font-size: 1.45rem !important;
-  }
-
-  #nav {
-    padding: 0 16px !important;
+    font-size: 1.4rem !important;
   }
 
   main.layout {
     padding: 18px 12px 36px !important;
   }
 
-  #recent-posts .recent-post-item {
-    flex-direction: column !important;
-  }
-
-  #recent-posts .recent-post-item .post_cover,
-  #recent-posts .recent-post-item .post_cover.left,
-  #recent-posts .recent-post-item .post_cover.right {
-    width: 100% !important;
-    min-width: 100% !important;
-    max-width: 100% !important;
-    height: 180px !important;
-    border-right: none !important;
-    border-bottom: 1px solid var(--ed-border) !important;
+  main.layout:has(#post) #post {
+    padding: 22px 18px !important;
   }
 
   #recent-posts .recent-post-item > .recent-post-info {
