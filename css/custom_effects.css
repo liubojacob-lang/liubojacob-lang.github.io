@@ -1405,6 +1405,17 @@ html body .breadcrumb-item.active {
   transform: none !important;
 }
 
+.tag-cloud-list a .ed-tag-count {
+  margin-left: 6px;
+  font-size: 0.76rem;
+  color: var(--ed-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tag-cloud-list a:hover .ed-tag-count {
+  color: var(--ed-accent);
+}
+
 /* ==========================================================================
    独立页通用排版组件（知识库 / 技术资源）
    ========================================================================== */

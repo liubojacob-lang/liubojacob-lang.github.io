@@ -175,10 +175,9 @@
         <category>AI技术</category>
       </categories>
       <tags>
-        <tag>AI</tag>
-        <tag>智能体</tag>
-        <tag>知识管理</tag>
-        <tag>框架对比</tag>
+        <tag> AI </tag>
+        <tag> AI Agent </tag>
+        <tag> LLM </tag>
       </tags>
   </entry>
   <entry>
@@ -397,10 +396,9 @@
         <category>AI技术</category>
       </categories>
       <tags>
-        <tag>AI</tag>
-        <tag>未来趋势</tag>
-        <tag>AI架构</tag>
-        <tag>技术演进</tag>
+        <tag> AI </tag>
+        <tag> AI Agent </tag>
+        <tag> 技术趋势 </tag>
       </tags>
   </entry>
   <entry>
@@ -459,10 +457,8 @@
         <category>AI</category>
       </categories>
       <tags>
-        <tag>AI应用</tag>
-        <tag>实战教程</tag>
-        <tag>API开发</tag>
-        <tag>模型部署</tag>
+        <tag> AI </tag>
+        <tag> 全栈开发 </tag>
       </tags>
   </entry>
   <entry>
@@ -728,10 +724,8 @@
         <category>AI技术</category>
       </categories>
       <tags>
-        <tag>AI</tag>
-        <tag>技术演进</tag>
-        <tag>AI应用</tag>
-        <tag>产业趋势</tag>
+        <tag> AI </tag>
+        <tag> 技术趋势 </tag>
       </tags>
   </entry>
   <entry>
@@ -962,11 +956,9 @@
         <category>全栈</category>
       </categories>
       <tags>
-        <tag>AI</tag>
-        <tag>多智能体系统</tag>
-        <tag>软件工程</tag>
-        <tag>架构设计</tag>
-        <tag>自动化</tag>
+        <tag> AI </tag>
+        <tag> AI Agent </tag>
+        <tag> 架构设计 </tag>
       </tags>
   </entry>
   <entry>
@@ -1231,11 +1223,9 @@
         <category>AI</category>
       </categories>
       <tags>
-        <tag>AI</tag>
-        <tag>实战教程</tag>
-        <tag>LLM</tag>
-        <tag>AI Agent</tag>
-        <tag>LangChain</tag>
+        <tag> AI </tag>
+        <tag> LLM </tag>
+        <tag> AI Agent </tag>
       </tags>
   </entry>
   <entry>
@@ -1625,10 +1615,9 @@
         <category>AI</category>
       </categories>
       <tags>
-        <tag>AI</tag>
-        <tag>实战教程</tag>
-        <tag>Claude Code</tag>
-        <tag>开发工具</tag>
+        <tag> AI </tag>
+        <tag> 开发工具 </tag>
+        <tag> LLM </tag>
       </tags>
   </entry>
   <entry>
@@ -1730,8 +1719,8 @@
         <category>AI</category>
       </categories>
       <tags>
-        <tag>AI</tag>
-        <tag>人工智能基础</tag>
+        <tag> AI </tag>
+        <tag> 机器学习 </tag>
       </tags>
   </entry>
   <entry>
@@ -2005,10 +1994,9 @@
         <category>AI</category>
       </categories>
       <tags>
-        <tag>AI</tag>
-        <tag>低代码</tag>
-        <tag>全栈开发</tag>
-        <tag>技术趋势</tag>
+        <tag> AI </tag>
+        <tag> 全栈开发 </tag>
+        <tag> 技术趋势 </tag>
       </tags>
   </entry>
   <entry>
@@ -2105,9 +2093,8 @@
         <category>性能优化</category>
       </categories>
       <tags>
-        <tag>性能优化</tag>
-        <tag>前端开发</tag>
-        <tag>JavaScript</tag>
+        <tag> 前端开发 </tag>
+        <tag> 性能优化 </tag>
       </tags>
   </entry>
   <entry>
@@ -2171,10 +2158,8 @@
         <category>AI</category>
       </categories>
       <tags>
-        <tag>深度学习</tag>
-        <tag>神经网络</tag>
-        <tag>PyTorch</tag>
-        <tag>计算机视觉</tag>
+        <tag> AI </tag>
+        <tag> 机器学习 </tag>
       </tags>
   </entry>
   <entry>
@@ -2259,11 +2244,9 @@
         <category>工程化</category>
       </categories>
       <tags>
-        <tag>性能优化</tag>
-        <tag>Webpack</tag>
-        <tag>Vite</tag>
-        <tag>前端工程化</tag>
-        <tag>构建工具</tag>
+        <tag> 前端开发 </tag>
+        <tag> 工程化 </tag>
+        <tag> 性能优化 </tag>
       </tags>
   </entry>
   <entry>
@@ -2489,12 +2472,9 @@
         <category>工具</category>
       </categories>
       <tags>
-        <tag>AI</tag>
-        <tag>开发工具</tag>
-        <tag>全栈开发</tag>
-        <tag>工程化</tag>
-        <tag>DevOps</tag>
-        <tag>提效</tag>
+        <tag> 全栈开发 </tag>
+        <tag> 开发工具 </tag>
+        <tag> 工程化 </tag>
       </tags>
   </entry>
   <entry>
@@ -2586,8 +2566,8 @@
         <category>架构</category>
       </categories>
       <tags>
-        <tag>微前端</tag>
-        <tag>前端架构</tag>
+        <tag> 前端开发 </tag>
+        <tag> 架构设计 </tag>
       </tags>
   </entry>
   <entry>
@@ -2683,10 +2663,8 @@
         <category>AI</category>
       </categories>
       <tags>
-        <tag>实战教程</tag>
-        <tag>机器学习</tag>
-        <tag>Python</tag>
-        <tag>Scikit-learn</tag>
+        <tag> AI </tag>
+        <tag> 机器学习 </tag>
       </tags>
   </entry>
   <entry>
@@ -2824,11 +2802,9 @@
         <category>架构</category>
       </categories>
       <tags>
-        <tag>AI</tag>
-        <tag>技术演进</tag>
-        <tag>多智能体系统</tag>
-        <tag>架构设计</tag>
-        <tag>MAS</tag>
+        <tag> AI </tag>
+        <tag> AI Agent </tag>
+        <tag> 架构设计 </tag>
       </tags>
   </entry>
   <entry>
@@ -2901,9 +2877,8 @@
         <category>TypeScript</category>
       </categories>
       <tags>
-        <tag>前端开发</tag>
-        <tag>TypeScript</tag>
-        <tag>类型系统</tag>
+        <tag> 前端开发 </tag>
+        <tag> TypeScript </tag>
       </tags>
   </entry>
   <entry>
@@ -3000,10 +2975,8 @@
         <category>React</category>
       </categories>
       <tags>
-        <tag>前端开发</tag>
-        <tag>JavaScript</tag>
-        <tag>React</tag>
-        <tag>Hooks</tag>
+        <tag> 前端开发 </tag>
+        <tag> React </tag>
       </tags>
   </entry>
   <entry>
@@ -3080,10 +3053,8 @@
         <category>Vue</category>
       </categories>
       <tags>
-        <tag>前端开发</tag>
-        <tag>Vue3</tag>
-        <tag>Composition API</tag>
-        <tag>响应式</tag>
+        <tag> 前端开发 </tag>
+        <tag> Vue3 </tag>
       </tags>
   </entry>
   <entry>
@@ -3186,10 +3157,8 @@
         <category>工具</category>
       </categories>
       <tags>
-        <tag>开发工具</tag>
-        <tag>Git</tag>
-        <tag>GitHub</tag>
-        <tag>版本控制</tag>
+        <tag> 开发工具 </tag>
+        <tag> 工程化 </tag>
       </tags>
   </entry>
 </search>
