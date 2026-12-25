@@ -12,7 +12,9 @@ document.addEventListener('DOMContentLoaded', () => {
       $nav = document.getElementById('nav')
     }
 
-    const hideMenuIndex = window.innerWidth <= 768 || headerContentWidth > $nav.offsetWidth - 120
+    const navStyle = window.getComputedStyle($nav)
+    const innerWidth = $nav.clientWidth - parseFloat(navStyle.paddingLeft || 0) - parseFloat(navStyle.paddingRight || 0)
+    const hideMenuIndex = window.innerWidth <= 768 || headerContentWidth > innerWidth - 40
     $nav.classList.toggle('hide-menu', hideMenuIndex)
   }
 
@@ -672,6 +674,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       btf.saveToLocal.set('theme', willChangeMode, 2)
       handleThemeChange(willChangeMode)
+      updateNavThemeIcon(willChangeMode)
     },
     'rightside-config': item => { // Show or hide rightside-hide-btn
       const hideLayout = item.firstElementChild
@@ -950,7 +953,92 @@ document.addEventListener('DOMContentLoaded', () => {
     tabsFn()
   }
 
+  const updateNavThemeIcon = mode => {
+    const btn = document.getElementById('nav-theme-toggle')
+    if (!btn) return
+    const isDark = (mode || document.documentElement.getAttribute('data-theme')) === 'dark'
+    btn.setAttribute('aria-pressed', String(isDark))
+    btn.setAttribute('title', isDark ? '切换为浅色模式' : '切换为深色模式')
+    btn.innerHTML = isDark
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+  }
+
+  const initEditorialNavbar = () => {
+    // 1. Top-bar theme toggle button
+    const menusEl = document.querySelector('#nav #menus')
+    if (menusEl && !document.getElementById('nav-theme-toggle')) {
+      const btn = document.createElement('button')
+      btn.id = 'nav-theme-toggle'
+      btn.type = 'button'
+      btn.setAttribute('aria-label', '切换明暗主题')
+      btn.addEventListener('click', () => { rightSideFn.darkmode() })
+      menusEl.appendChild(btn)
+    }
+    updateNavThemeIcon()
+
+    // 2. Search pill keyboard shortcut hint
+    const searchBtn = document.querySelector('#nav #search-button .site-page.search')
+    if (searchBtn && !searchBtn.querySelector('.ed-kbd')) {
+      const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)
+      const kbd = document.createElement('kbd')
+      kbd.className = 'ed-kbd'
+      kbd.textContent = isMac ? '⌘K' : 'Ctrl K'
+      searchBtn.appendChild(kbd)
+    }
+
+    // 3. Active page state for both desktop #nav and mobile #sidebar-menus
+    const rawPath = decodeURIComponent(window.location.pathname || '/').replace(/index\.html$/, '')
+    const normPath = rawPath.endsWith('/') ? rawPath : `${rawPath}/`
+    const isHome = normPath === '/' || normPath.startsWith('/page/')
+    const isBlogSection = normPath.startsWith('/categories/') || normPath.startsWith('/series/') || normPath.startsWith('/archives/') || normPath.startsWith('/tags/') || /^\/\d{4}\//.test(normPath)
+
+    document.querySelectorAll('#nav .is-active, #sidebar-menus .is-active').forEach(el => el.classList.remove('is-active'))
+
+    document.querySelectorAll('#nav .menus_items a.site-page, #sidebar-menus .menus_items a.site-page').forEach(a => {
+      const href = a.getAttribute('href')
+      if (!href) return
+      const target = decodeURIComponent(href).replace(/index\.html$/, '')
+      const normTarget = target.endsWith('/') ? target : `${target}/`
+      const matched = (normTarget === '/' && isHome) ||
+        (normTarget !== '/' && (normPath === normTarget || normPath.startsWith(normTarget)))
+      if (matched) {
+        a.classList.add('is-active')
+      }
+    })
+
+    if (isBlogSection) {
+      document.querySelectorAll('#nav .menus_items .site-page.group, #sidebar-menus .menus_items .site-page.group').forEach(g => {
+        g.classList.add('is-active')
+      })
+    }
+  }
+
+  const bindSearchShortcut = () => {
+    window.addEventListener('keydown', e => {
+      const tag = (e.target && e.target.tagName) || ''
+      const isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)
+      const isCmdK = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'
+      const isSlash = !isEditable && !e.metaKey && !e.ctrlKey && !e.altKey && e.key === '/'
+
+      if (isCmdK || isSlash) {
+        const dialog = document.querySelector('#local-search .search-dialog')
+        const closeBtn = document.querySelector('#local-search .search-close-button')
+        const openBtn = document.querySelector('#nav #search-button .search')
+        if (!openBtn) return
+        e.preventDefault()
+        const isOpen = dialog && window.getComputedStyle(dialog).display !== 'none'
+        if (isOpen && closeBtn && isCmdK) {
+          closeBtn.click()
+        } else if (!isOpen) {
+          openBtn.click()
+        }
+      }
+    })
+  }
+
   const refreshFn = () => {
+    initEditorialNavbar()
     initAdjust()
     justifiedIndexPostUI()
 
@@ -975,6 +1063,7 @@ document.addEventListener('DOMContentLoaded', () => {
   btf.addGlobalFn('pjaxComplete', refreshFn, 'refreshFn')
   refreshFn()
   unRefreshFn()
+  bindSearchShortcut()
 
   // 處理 hexo-blog-encrypt 事件
   window.addEventListener('hexo-blog-decrypt', e => {
