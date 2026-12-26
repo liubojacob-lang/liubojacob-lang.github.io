@@ -698,20 +698,15 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     'mobile-toc-button': (p, item) => { // Show mobile toc
       const tocEle = document.getElementById('card-toc')
-      tocEle.style.transition = 'transform 0.3s ease-in-out'
-
-      const tocEleHeight = tocEle.clientHeight
-      const btData = item.getBoundingClientRect()
-
-      const tocEleBottom = window.innerHeight - btData.bottom - 30
-      if (tocEleHeight > tocEleBottom) {
-        tocEle.style.transformOrigin = `right ${tocEleHeight - tocEleBottom - btData.height / 2}px`
-      }
-
+      if (!tocEle) return
+      const isOpening = !tocEle.classList.contains('open')
       tocEle.classList.toggle('open')
-      tocEle.addEventListener('transitionend', () => {
-        tocEle.style.cssText = ''
-      }, { once: true })
+      if (isOpening) {
+        const tocContent = tocEle.querySelector('.toc-content')
+        if (tocContent && window.scrollY < 160) {
+          tocContent.scrollTop = 0
+        }
+      }
     },
     'chat-btn': () => { // Show chat
       window.chatBtnFn()
@@ -725,6 +720,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const $target = e.target.closest('[id]')
     if ($target && rightSideFn[$target.id]) {
       rightSideFn[$target.id](e.currentTarget, $target)
+    }
+  })
+
+  // 移动端目录弹窗：点击外部或按 Esc 关闭
+  document.addEventListener('click', e => {
+    const tocEle = document.getElementById('card-toc')
+    if (!tocEle || !tocEle.classList.contains('open')) return
+    if (e.target.closest('#card-toc') || e.target.closest('#mobile-toc-button')) return
+    tocEle.classList.remove('open')
+  })
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return
+    const tocEle = document.getElementById('card-toc')
+    if (tocEle && tocEle.classList.contains('open')) {
+      tocEle.classList.remove('open')
     }
   })
 
@@ -1011,6 +1022,21 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('#nav .menus_items .site-page.group, #sidebar-menus .menus_items .site-page.group').forEach(g => {
         g.classList.add('is-active')
       })
+    }
+
+    // 4. Mobile TOC close button inside #card-toc header
+    const tocHead = document.querySelector('#card-toc .item-headline')
+    if (tocHead && !tocHead.querySelector('.ed-toc-close')) {
+      const closeBtn = document.createElement('button')
+      closeBtn.type = 'button'
+      closeBtn.className = 'ed-toc-close'
+      closeBtn.setAttribute('aria-label', '关闭目录')
+      closeBtn.textContent = '×'
+      closeBtn.addEventListener('click', () => {
+        const tocEle = document.getElementById('card-toc')
+        tocEle && tocEle.classList.remove('open')
+      })
+      tocHead.appendChild(closeBtn)
     }
   }
 
