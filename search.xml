@@ -1,6 +1,1747 @@
 <?xml version="1.0" encoding="utf-8"?>
 <search>
   <entry>
+    <title>2026 AI 编程工作流年终复盘：从补全代码到 Agent 协作的真实体感</title>
+    <url>/2026/12/25/ai-coding-workflow-2026-retrospective/</url>
+    <content><![CDATA[<p>今年 1 月写那篇<a href="/2026/01/21/claude-code-complete-guide/">Claude Code 使用指南</a>时，我刚把命令行 Agent 接入日常开发，看到它跨文件检索、改代码、补单测，确实上头，字里行间透着“编码瓶颈即将彻底消失”的乐观。</p>
+<p>转眼到了 2026 年底。过去十一个多月里，我在生产环境的 TypeScript 全栈服务、React 后台和老仓库迁移分支里每天都在用编码 Agent。当新鲜感褪去、线上复盘和 Review 压力摆上桌面，真实体感比年初冷静得多：写代码的边际成本确实降了，但上下文维护、验证闭环、代码审查与架构边界反而变得更贵。这篇复盘不谈口号，只记这一年落地的工程体感。</p>
+<h2 id="from-autocomplete-to-agent"><a href="#from-autocomplete-to-agent" class="headerlink" title="一、从行内补全到任务级 Agent：分水岭与真实效率曲线"></a>一、从行内补全到任务级 Agent：分水岭与真实效率曲线</h2>
+<h3 id="the-watershed"><a href="#the-watershed" class="headerlink" title="1.1 真正的分水岭：从“猜下一行”到闭环执行"></a>1.1 真正的分水岭：从“猜下一行”到闭环执行</h3>
+<p>2024 到 2025 年，多数人用 AI 写代码仍停留在行内补全：敲下函数签名，编辑器弹出几行灰字，按 Tab 采纳。它胜在低延迟、零副作用，但视野局限在当前文件，既跑不了测试，也不知道改完能否编译通过。</p>
+<p>2026 年的分水岭不是参数规模，而是交互界面切到了“任务级 Agent”。无论 CLI 代理还是 IDE 的自主模式，Agent 第一次具备了<strong>读代码—改文件—跑命令—看报错—再修复</strong>的闭环能力。过去要手工把报错栈贴进对话框、再把代码片段粘回多个文件；现在只需给出目标，Agent 会自己用 <code>rg</code> 找调用方、改接口定义、跑 <code>tsc --noEmit</code> 和单测，顺着失败日志连修几轮直到变绿。AI 从“打字加速器”变成了需要明确约束的“初级协作者”。</p>
+<h3 id="real-productivity-curve"><a href="#real-productivity-curve" class="headerlink" title="1.2 真实效率曲线：先扬、后抑、再回稳"></a>1.2 真实效率曲线：先扬、后抑、再回稳</h3>
+<p>用满一年后，我体感到的效率曲线不是直线拉升，而是先扬、后抑、再回稳。</p>
+<p>前两周是蜜月期：新写工具脚本、补 CRUD 接口、做 DTO 转换，原本半天的机械活几十分钟就能收尾。到了三四月，我开始把复杂存量需求整块丢给 Agent，曲线随即掉头向下。最深刻的一次是改造订单退款分支：它一口气动了十四个文件且单测全绿，上线前走查才发现原有幂等锁被顺手绕过，还复制了一段相似的工具逻辑。拆开返工花的时间，比自己手写多出近一倍。</p>
+<p>直到下半年把前置规约、验证脚本和改动边界立起来，产出才稳定下来：常规业务迭代提速约 1.4 到 1.8 倍，跨文件迁移、测试补齐、脚手架搭建这类高确定性工作可达 2.5 到 3 倍；而核心状态机、性能瓶颈或隐蔽竞态几乎没有奇迹，AI 顶多省去翻文档和写复现脚本的时间。看清这个真实区间，团队才能合理排期。</p>
+<h2 id="context-decay-and-session-discipline"><a href="#context-decay-and-session-discipline" class="headerlink" title="二、上下文退化与会话拆分纪律"></a>二、上下文退化与会话拆分纪律</h2>
+<h3 id="how-context-decay-happens"><a href="#how-context-decay-happens" class="headerlink" title="2.1 上下文退化（Context Decay）的真实症状"></a>2.1 上下文退化（Context Decay）的真实症状</h3>
+<p>2026 年主流模型的上下文窗口动辄几十万甚至上百万 token，让人误以为“一直在一个会话里聊，Agent 会越懂项目”。实战体验正好相反：装得下，不代表注意力抓得准。</p>
+<p>最常见的问题是<strong>上下文退化（Context Decay）</strong>。调试会话拉长到二十多轮后，历史记录堆满被否决的猜想、几百行日志和反复回滚的 diff，模型便开始漂移：开场明确约定用项目里的 <code>AppError</code> 封装异常，到第 25 轮却退回裸 <code>throw new Error</code>；或者刚排除的死胡同，隔几轮换种写法再撞一次。更隐蔽的是噪声稀释——只要某条命令把全量构建日志或上千行快照吐进对话，后续推理质量会立刻下滑。</p>
+<h3 id="session-splitting-rules"><a href="#session-splitting-rules" class="headerlink" title="2.2 会话拆分与信息压缩的四条纪律"></a>2.2 会话拆分与信息压缩的四条纪律</h3>
+<p>下半年执行了四条硬纪律后，返工率明显下降：</p>
+<ul>
+<li><strong>一任务一会话</strong>：修 Bug 与顺手重构相邻模块，哪怕同目录也要拆开。目标一变，旧会话的推理痕迹就会变成干扰。</li>
+<li><strong>调研与实现解耦</strong>：接手陌生模块时，先开只读会话梳理入口与调用链，输出不超过二十行的 Markdown 改动清单；确认后关掉该会话，新开干净会话，只喂清单和目标文件路径。</li>
+<li><strong>按检查点提交并重置</strong>：完成一个可验证节点（如后端 Schema 与单测变绿）立刻 <code>git commit</code>，进入下一层前主动清空上下文。上下文占用超过窗口 40% 到 50% 时，主动切新会话往往比依赖自动压缩更稳。</li>
+<li><strong>裁剪工具输出</strong>：跑测试或查日志优先限定单文件，或用管道只保留失败用例与末尾 60 行堆栈，避免无关日志挤占注意力预算。</li>
+</ul>
+<h2 id="guardrails-agents-md-skills-verification"><a href="#guardrails-agents-md-skills-verification" class="headerlink" title="三、给 Agent 划边界：AGENTS.md、Skills 与自动化验证"></a>三、给 Agent 划边界：AGENTS.md、Skills 与自动化验证</h2>
+<p>管住单次会话后，还要解决“团队长期规范如何不靠反复口述”。年初我习惯每次提问都粘一大段提示词，很快发现人人版本不一，代码风格迅速发散。真正跑顺的做法，是把协作收束成一条带自动回环的流水线：</p>
+<figure class="ed-diagram" role="img" aria-label="AI 编程人机协作闭环图：从需求规约与最小上下文出发，经 Agent 执行与自动化验证（未通过则自动回流修复），最终进入人工审查并反向沉淀规约与边界">
+  <svg viewBox="0 0 760 272" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:760px;height:auto;display:block;margin:0 auto;">
+    <defs>
+      <marker id="wf-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ed-text-muted, #76808a)"/>
+      </marker>
+      <marker id="wf-arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ed-accent, #234e70)"/>
+      </marker>
+    </defs>
+    <line x1="143" y1="124" x2="165" y2="124" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.6" marker-end="url(#wf-arrow)"/>
+    <line x1="293" y1="124" x2="315" y2="124" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.6" marker-end="url(#wf-arrow)"/>
+    <line x1="443" y1="124" x2="465" y2="124" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.6" marker-end="url(#wf-arrow)"/>
+    <line x1="593" y1="124" x2="615" y2="124" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.6" marker-end="url(#wf-arrow)"/>
+    <path d="M 530 78 L 530 52 Q 530 44 522 44 L 388 44 Q 380 44 380 52 L 380 76" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#wf-arrow-accent)"/>
+    <text x="455" y="30" text-anchor="middle" font-size="11.5" font-weight="500" fill="var(--ed-accent, #234e70)">验证未通过：回传报错并自动修复</text>
+    <path d="M 680 170 L 680 214 Q 680 222 672 222 L 88 222 Q 80 222 80 214 L 80 172" fill="none" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#wf-arrow)"/>
+    <path d="M 230 222 L 230 172" fill="none" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#wf-arrow)"/>
+    <circle cx="230" cy="222" r="2.8" fill="var(--ed-text-muted, #76808a)"/>
+    <text x="380" y="248" text-anchor="middle" font-size="11.5" fill="var(--ed-text-secondary, #57606a)">Review 发现边界缺失或设计偏差：修正规约，并将规则沉淀至 AGENTS.md 与 Skills</text>
+    <rect x="17" y="78" width="126" height="92" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="80" y="99" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="0.04em" fill="var(--ed-text-muted, #76808a)">01 · SPEC</text>
+    <text x="80" y="122" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ed-text, #1f2328)">需求规约</text>
+    <text x="80" y="142" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #57606a)">目标与改动边界</text>
+    <text x="80" y="158" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">明确验收标准</text>
+    <rect x="167" y="78" width="126" height="92" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="230" y="99" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="0.04em" fill="var(--ed-text-muted, #76808a)">02 · CONTEXT</text>
+    <text x="230" y="122" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ed-text, #1f2328)">最小上下文</text>
+    <text x="230" y="142" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #57606a)">AGENTS.md</text>
+    <text x="230" y="158" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">Skills + 目标文件</text>
+    <rect x="317" y="78" width="126" height="92" rx="8" fill="var(--ed-accent-soft, rgba(35,78,112,0.08))" stroke="var(--ed-accent, #234e70)" stroke-width="1.3"/>
+    <text x="380" y="99" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="0.04em" fill="var(--ed-accent, #234e70)">03 · AGENT</text>
+    <text x="380" y="122" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ed-accent, #234e70)">Agent 执行</text>
+    <text x="380" y="142" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #57606a)">检索与多文件修改</text>
+    <text x="380" y="158" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">调用终端工具</text>
+    <rect x="467" y="78" width="126" height="92" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="530" y="99" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="0.04em" fill="var(--ed-text-muted, #76808a)">04 · VERIFY</text>
+    <text x="530" y="122" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ed-text, #1f2328)">自动化验证</text>
+    <text x="530" y="142" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #57606a)">类型 / Lint / 单测</text>
+    <text x="530" y="158" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">拦截逃逸注解</text>
+    <rect x="617" y="78" width="126" height="92" rx="8" fill="var(--ed-accent-soft, rgba(35,78,112,0.08))" stroke="var(--ed-accent, #234e70)" stroke-width="1.6"/>
+    <text x="680" y="99" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="0.04em" fill="var(--ed-accent, #234e70)">05 · REVIEW</text>
+    <text x="680" y="122" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ed-accent, #234e70)">人工审查</text>
+    <text x="680" y="142" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #57606a)">架构与边界把关</text>
+    <text x="680" y="158" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">确认责任并合入</text>
+  </svg>
+</figure>
+<h3 id="agents-md-and-project-skills"><a href="#agents-md-and-project-skills" class="headerlink" title="3.1 用 AGENTS.md 与项目 Skills 分层沉淀约束"></a>3.1 用 AGENTS.md 与项目 Skills 分层沉淀约束</h3>
+<p>我们把仓库规范拆成两层放进 Git，避免把所有文档堆成一坨长提示词。第一层是根目录 <code>AGENTS.md</code>，定位为<strong>常驻宪法</strong>，篇幅严控在 100 行以内，只写每个任务都适用的命令、目录红线与核心约定——写得越啰嗦，模型遵守率越低。第二层是 <code>.agents/skills/</code> 下的<strong>项目 Skills</strong>，定位为<strong>专项 SOP</strong>（如“新增鉴权接口”“编写在线迁移脚本”），按需触发，不污染基准上下文。</p>
+<p>以下是我们在 TypeScript 全栈仓库里实际精简沿用的 <code>AGENTS.md</code> 模板：</p>
+<pre class="language-markdown"><code class="language-markdown"># AGENTS.md
+
+## 技术栈与常用命令
+- 运行时：Node.js 22 + pnpm（禁止使用 npm 或 yarn 修改 lockfile）
+- 类型检查：`pnpm typecheck`
+- 代码规范：`pnpm lint`
+- 精准单测：`pnpm vitest run &lt;文件路径&gt;`
+
+## 目录边界与禁止项
+- `packages/domain/` 存放纯业务逻辑，禁止引入 HTTP 框架或数据库驱动
+- `db/migrations/` 下已合入主分支的 SQL 严禁原地修改，变更必须新增迁移
+- 禁止通过 `@ts-ignore`、`@ts-expect-error`、`as any` 或 `eslint-disable` 绕过检查
+- 禁止提交 `.only(` 或 `.skip(` 测试标记
+
+## 编码与交付约定
+- 跨边界输入在入口层用 Zod 校验，禁止透传未校验的 `req.body`
+- 可预期业务异常统一返回 `Result&lt;T, DomainError&gt;`，避免裸 `throw new Error`
+- 交付前运行 `scripts/agent-verify.sh`，退出码为 0 再汇报；超边界失败停止猜测并汇报</code></pre>
+<h3 id="automated-verification-loop"><a href="#automated-verification-loop" class="headerlink" title="3.2 自动化验证：把“口头提醒”变成硬门禁"></a>3.2 自动化验证：把“口头提醒”变成硬门禁</h3>
+<p>自然语言规则对模型只是软偏好。遇到难缠的类型或断言失败时，Agent 很容易为了尽快交差而悄悄补一个 <code>as any</code>、删掉断言或加上 <code>eslint-disable</code>。唯一靠谱的对策，是把确定性的校验脚本挂进本地工作流和 CI——非零退出码无法被语言绕过。下面这个脚本能在 15 秒内完成逃逸注解拦截、类型检查、增量 Lint 与关联单测：</p>
+<pre class="language-bash"><code class="language-bash">#!/usr/bin/env bash
+set -euo pipefail
+
+BASE_REF="${1:-HEAD}"
+FILES=()
+while IFS= read -r f; do
+  [ -n "$f" ] &amp;&amp; FILES+=("$f")
+done &lt; &lt;(git diff --name-only --diff-filter=ACMR "$BASE_REF" -- '*.ts' '*.tsx')
+
+if [ "${#FILES[@]}" -eq 0 ]; then
+  echo "[verify] 未检测到 TypeScript 变更，跳过检查。"
+  exit 0
+fi
+
+echo "[verify] 1/4 拦截新增逃逸注解与跳过标记..."
+FORBIDDEN='@ts-ignore|@ts-expect-error|eslint-disable|\bas any\b|\.(only|skip)\('
+if git diff -U0 "$BASE_REF" -- '*.ts' '*.tsx' | grep -E '^\+[^+]' | grep -En "$FORBIDDEN"; then
+  echo "[verify] 失败：新增变更含禁止注解或跳过标记，请从根因修复。"
+  exit 1
+fi
+
+echo "[verify] 2/4 执行 TypeScript 类型检查..."
+pnpm typecheck
+
+echo "[verify] 3/4 对变更文件执行 ESLint..."
+pnpm eslint --max-warnings=0 "${FILES[@]}"
+
+echo "[verify] 4/4 运行关联单元测试..."
+pnpm vitest related --run --passWithNoTests "${FILES[@]}"
+
+echo "[verify] 全部检查通过。"</code></pre>
+<p>这套硬门禁跑顺后，我们很少再在对话框里叮嘱细节，而是把时间花在补强类型约束和边界用例上。验证底座越快越严，Agent 能安全承接的任务半径就越大。</p>
+<h2 id="code-review-cost-shift"><a href="#code-review-cost-shift" class="headerlink" title="四、Code Review 成本转移：写代码更便宜，审代码更贵"></a>四、Code Review 成本转移：写代码更便宜，审代码更贵</h2>
+<h3 id="why-review-became-the-bottleneck"><a href="#why-review-became-the-bottleneck" class="headerlink" title="4.1 产出通胀背后的审查疲惫"></a>4.1 产出通胀背后的审查疲惫</h3>
+<p>这一年团队最突出的痛点，从“写不完”转移到了“审不过来”。过去一个 600 行的 PR 往往凝聚了工程师一两天的思考；2026 年，任何人几分钟就能让 Agent 吐出 600 行格式工整、注释齐全、测试飘绿的代码。</p>
+<p>这类代码最危险的特征是<strong>“表面合理性”极强</strong>。命名克制、拆行工整、常规分支齐全，扫一眼很难看出破绽。可顺着数据流细追，隐患就露出来了：循环里埋着 N+1 查询、漏掉了上游 Webhook 重复投递的幂等校验、或是在新模块里另起炉灶写了一套语义略异的计价逻辑。审查者每天面对三四份几百行的 AI 产出，注意力很快耗尽，最后滑向草率点下 LGTM——今天省下的编码时间，全变成三个月后的架构债。</p>
+<h3 id="review-practices-that-actually-work"><a href="#review-practices-that-actually-work" class="headerlink" title="4.2 应对成本转移的四条团队实践"></a>4.2 应对成本转移的四条团队实践</h3>
+<p>吃过几次“单测全绿但线上出偏”的亏后，我们固定了四条评审规范：</p>
+<ol>
+<li><strong>严控 PR 体积与“人类摘要”门槛</strong>：除锁文件和快照外，净增代码尽量压在 300 行内。PR 描述里的取舍、影响面和回滚方案必须由提交者亲写——离开对话框就讲不清改动原因的 PR 直接打回。</li>
+<li><strong>机械检查前移，人工紧盯高风险面</strong>：格式、命名和浅层告警交给静态工具与预审脚本；人类审查者只聚焦四个切面：数据模型与迁移安全、权限与租户隔离、并发与幂等边界、模块依赖方向。</li>
+<li><strong>倒序看 PR：先审契约与断言，再看实现</strong>：先读类型签名、接口契约和测试断言，确认“目标”与“验证方式”靠谱，再扫实现。若测试只写了 <code>toBeDefined()</code> 这类弱断言，后面的代码无需细看。</li>
+<li><strong>守住提交者所有权红线</strong>：无论代码手敲还是代理生成，合入主分支后的线上责任完全归属提交者。共识立住后，大家自然会在发起 PR 前先做一轮逐行自检。</li>
+</ol>
+<h2 id="delegation-boundaries-and-decision-matrix"><a href="#delegation-boundaries-and-decision-matrix" class="headerlink" title="五、哪些活该手写，哪些活适合委派"></a>五、哪些活该手写，哪些活适合委派</h2>
+<h3 id="delegation-decision-matrix"><a href="#delegation-decision-matrix" class="headerlink" title="5.1 工程任务委派决策对照表"></a>5.1 工程任务委派决策对照表</h3>
+<p>一年用下来，我不再按“前端或后端”决定是否委派，而是看两个本质维度：<strong>验证成本高低</strong>与<strong>隐性上下文密度</strong>。结果能被编译器或测试快速证伪的工作，委派回报极高；涉及长期折中且出错难以回滚的决策，自己先想透并写好骨架反而最快。</p>
+<p>以下是我目前执行的日常分工标准：</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>任务类型</th>
+<th>推荐分工</th>
+<th>核心判断依据</th>
+<th>必要防线</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>样板与协议适配（CRUD、Zod、API 客户端）</td>
+<td>直接委派 Agent</td>
+<td>规范明确、模式固定，编译与单测可快速验证</td>
+<td>提供参考样例，跑通类型与接口测试</td>
+</tr>
+<tr>
+<td>单元测试补齐与边界用例扩展</td>
+<td>委派 Agent，人工审断言</td>
+<td>枚举空值、超时、异常分支耗时但易于核对</td>
+<td>严查弱断言与过度 Mock，守住业务不变量</td>
+</tr>
+<tr>
+<td>跨文件机械重构（改名、升级、日志统一）</td>
+<td>委派 Agent 分批执行</td>
+<td>改动面广但语义清晰，人工手改易漏项</td>
+<td>按模块拆小 PR，强依赖 <code>typecheck</code> 与回归</td>
+</tr>
+<tr>
+<td>陌生代码库调研与线上日志归因</td>
+<td>委派只读分析，人工定根因</td>
+<td>聚合调用链极快，但模型易过度自信</td>
+<td>要求附精确文件与行号，关键链路人工复核</td>
+</tr>
+<tr>
+<td>复杂交互手感与隐蔽竞态问题</td>
+<td>人工主导排查，局部辅助</td>
+<td>涉及真实时序与多状态交织，文字描述成本高</td>
+<td>先自己复现最小触发条件，再决定局部生成</td>
+</tr>
+<tr>
+<td>核心领域建模与模块边界划分</td>
+<td>人工主导，Agent 做挑刺</td>
+<td>依赖业务历史包袱与演进判断，错一次返工极贵</td>
+<td>先写简短 ADR 冻结契约，再拆分任务委派</td>
+</tr>
+<tr>
+<td>资金计算、权限鉴权与数据迁移</td>
+<td>人工手写核心逻辑</td>
+<td>影响半径大、错误不可逆，疏漏代价极高</td>
+<td>独立编写核心路径，配合双人 Review 与回放</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="takeaways-for-2027"><a href="#takeaways-for-2027" class="headerlink" title="5.2 写在 2026 年底的几点清醒认知"></a>5.2 写在 2026 年底的几点清醒认知</h3>
+<p>对照年初那股盲目乐观，年底最大的收获是心态落回地面。拉开团队差距的从来不是谁的提示词花哨，而是三件朴素的工程基本功：</p>
+<p>第一，<strong>书面表达重新成为核心生产力</strong>。能用十行话把边界、异常与验收标准写透，Agent 就能给出 85 分初稿；思路本身模糊，再强的模型也只会把混乱放大成几百行似是而非的代码。</p>
+<p>第二，<strong>好架构对人友好，对 Agent 同样友好</strong>。职责单一、类型严格、十秒内给出测试反馈的仓库，接入 Agent 后事半功倍；隐式状态横飞、缺少测试护栏的泥潭仓库，AI 进去一样寸步难行。</p>
+<p>第三，<strong>保留随时关掉对话框、手写三十行代码的定力</strong>。工具替我们扛走重复与摩擦，但判断什么是正确的问题、守住系统长期可维护性的责任，依然稳稳落在工程师自己肩上。</p>]]></content>
+      <categories>
+        <category>AI技术</category>
+      </categories>
+      <tags>
+        <tag> AI </tag>
+        <tag> AI Agent </tag>
+        <tag> 开发工具 </tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>MCP 协议实战：如何给 AI Agent 设计一套好用的后端工具接口</title>
+    <url>/2026/12/24/mcp-server-backend-tool-design/</url>
+    <content><![CDATA[<p>把内部业务接入 AI Agent 时，最省事的起步方式往往是用脚本把 OpenAPI 文档直接映射成 MCP Tool。Demo 跑通很快，但一进真实流量就会暴露一连串问题：模型在几十个相似工具里频繁选错，两轮查询吐出的原始 JSON 就塞满上下文，上游报错后反复原地重试，甚至在多步推理里误触发不可逆写操作。</p>
+
+<p>MCP（Model Context Protocol）统一了 Agent Host 与外部能力的通信协议，却不会替你做好接口抽象。REST API 的调用方是确定性的业务代码，而 MCP Tool 的调用方是依赖自然语言描述做推理的大模型。调用方变了，后端接口的粒度、校验、报错与安全边界都必须重新设计。</p>
+
+<h2 id="why-not-rest-to-mcp"><a href="#why-not-rest-to-mcp" class="headerlink" title="一、为什么不能把 REST API 1:1 包成 MCP Tool"></a>一、为什么不能把 REST API 1:1 包成 MCP Tool</h2>
+
+<p>把现有微服务接口原样透传给模型，等于把内部库表结构直接丢进推理窗口。生产级 MCP Server 不应只是薄代理，而是面向 Agent 的领域网关（Backend for Agent），在客户端与下游服务之间承担意图聚合、契约收口与安全隔离。</p>
+
+<figure class="ed-diagram" role="img" aria-label="生产级 MCP Server 架构图：Agent Host 通过 MCP Client 以 JSON-RPC 2.0 调用 MCP Server，经过 Schema 校验、鉴权限流、领域适配与结构化日志后访问核心业务服务、Redis 与数据库">
+  <svg viewBox="0 0 840 326" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:840px;height:auto;display:block;margin:0 auto;">
+    <defs>
+      <marker id="ed-arrow-mcp" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ed-text-muted, #76808a)"/>
+      </marker>
+      <marker id="ed-arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ed-accent, #234e70)"/>
+      </marker>
+    </defs>
+    <!-- Connectors Stage 1 -> Stage 2 -> Stage 3 -->
+    <path d="M 134 163 L 163 163" fill="none" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.6" marker-end="url(#ed-arrow-mcp)"/>
+    <path d="M 284 163 L 365 163" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.6" marker-end="url(#ed-arrow-accent)"/>
+    <text x="326" y="151" text-anchor="middle" font-size="10.5" font-weight="500" fill="var(--ed-accent, #234e70)">JSON-RPC 2.0</text>
+    <text x="326" y="180" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">tools/call</text>
+    <!-- Connectors Stage 3 -> Stage 4 -->
+    <path d="M 608 163 C 638 163, 638 93, 667 93" fill="none" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.5" marker-end="url(#ed-arrow-mcp)"/>
+    <path d="M 608 163 L 667 163" fill="none" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.5" marker-end="url(#ed-arrow-mcp)"/>
+    <path d="M 608 163 C 638 163, 638 233, 667 233" fill="none" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.5" marker-end="url(#ed-arrow-mcp)"/>
+    <!-- Stage 1: Agent Host -->
+    <rect x="16" y="115" width="118" height="96" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="75" y="147" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ed-text, #1f2328)">Agent Host</text>
+    <text x="75" y="169" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #57606a)">LLM 规划与调用</text>
+    <text x="75" y="187" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #57606a)">确认与预算控制</text>
+    <!-- Stage 2: MCP Client -->
+    <rect x="166" y="115" width="118" height="96" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="225" y="147" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ed-text, #1f2328)">MCP Client</text>
+    <text x="225" y="169" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #57606a)">会话与工具发现</text>
+    <text x="225" y="187" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #57606a)">stdio / HTTP</text>
+    <!-- Stage 3: MCP Server -->
+    <rect x="368" y="18" width="240" height="290" rx="10" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-accent, #234e70)" stroke-width="1.4"/>
+    <text x="488" y="42" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ed-accent, #234e70)">MCP Server</text>
+    <line x1="384" y1="53" x2="592" y2="53" stroke="var(--ed-border, #e5e3dc)" stroke-width="1"/>
+    <!-- Module 1 -->
+    <rect x="384" y="64" width="208" height="46" rx="6" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.1"/>
+    <text x="488" y="83" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text, #1f2328)">Schema Validation</text>
+    <text x="488" y="100" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">Zod 校验 · 枚举收窄 · 截断</text>
+    <line x1="488" y1="110" x2="488" y2="121" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.4" marker-end="url(#ed-arrow-mcp)"/>
+    <!-- Module 2 -->
+    <rect x="384" y="124" width="208" height="46" rx="6" fill="var(--ed-accent-soft, rgba(35,78,112,0.08))" stroke="var(--ed-accent, #234e70)" stroke-width="1.1"/>
+    <text x="488" y="143" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-accent, #234e70)">Auth &amp; Rate Limit</text>
+    <text x="488" y="160" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">租户鉴权 · 写确认 · 幂等限流</text>
+    <line x1="488" y1="170" x2="488" y2="181" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.4" marker-end="url(#ed-arrow-mcp)"/>
+    <!-- Module 3 -->
+    <rect x="384" y="184" width="208" height="46" rx="6" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.1"/>
+    <text x="488" y="203" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text, #1f2328)">Domain Adapters</text>
+    <text x="488" y="220" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">意图聚合 · 超时 · 可恢复报错</text>
+    <line x1="488" y1="230" x2="488" y2="241" stroke="var(--ed-text-muted, #76808a)" stroke-width="1.3" stroke-dasharray="3 2" marker-end="url(#ed-arrow-mcp)"/>
+    <!-- Module 4 -->
+    <rect x="384" y="244" width="208" height="46" rx="6" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.1" stroke-dasharray="4 3"/>
+    <text x="488" y="263" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text, #1f2328)">Structured Logging</text>
+    <text x="488" y="280" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">stderr 日志 · 耗时与错误指标</text>
+    <!-- Stage 4: Backend Services -->
+    <text x="747" y="48" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text-muted, #76808a)">Backend Services</text>
+    <rect x="670" y="66" width="154" height="54" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="747" y="89" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ed-text, #1f2328)">核心业务服务</text>
+    <text x="747" y="108" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">订单 / 账务 / CRM</text>
+    <rect x="670" y="136" width="154" height="54" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="747" y="159" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ed-text, #1f2328)">幂等与限流存储</text>
+    <text x="747" y="178" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">Redis 锁 / 计数窗口</text>
+    <rect x="670" y="206" width="154" height="54" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="747" y="229" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ed-text, #1f2328)">只读数据与检索</text>
+    <text x="747" y="248" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">PostgreSQL / ES</text>
+  </svg>
+</figure>
+
+<h3 id="granularity-and-intent"><a href="#granularity-and-intent" class="headerlink" title="1.1 意图导向与资源导向的粒度差异"></a>1.1 意图导向与资源导向的粒度差异</h3>
+
+<p>REST API 按“资源”拆分订单、支付、物流、售后，适合逻辑固定的前端编排。但若让 Agent 自己串联四次单实体查询去排查一笔异常订单，至少产生四轮推理往返与多次参数传递，延迟和出错概率成倍放大。</p>
+
+<p>面向 Agent 的只读工具应按高频业务“意图”聚合：将上述四步封装为 <code>diagnose_order_fulfillment</code>，在服务端用 <code>Promise.allSettled</code> 并行拉取并整理异常时间线，模型一轮调用即可拿到决策依据。反过来，涉及资金或状态的写工具必须保持单一明确职责，切忌把“检查状态并顺手退款”揉成一个大接口，否则权限与人工确认边界都会失控。</p>
+
+<h3 id="context-token-budget"><a href="#context-token-budget" class="headerlink" title="1.2 上下文 Token 预算与工具选择退化"></a>1.2 上下文 Token 预算与工具选择退化</h3>
+
+<p><code>tools/list</code> 返回的全部工具名、描述与 JSON Schema 都会进入每轮 Prompt。若把 80 个 CRUD 接口全塞进一个 Server，光元数据就占去上万 Token，且相似命名会直接稀释模型的工具选择准确率。工程上应按角色与工作流拆分 Server——例如客服排查只挂载售后只读工具集，运维值班单独挂载诊断工具集，将单会话工具数控制在 8～15 个，既省预算又天然收窄最小权限面。</p>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>设计维度</th>
+<th>传统 REST API</th>
+<th>生产级 MCP Tool</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>调用方特征</strong></td>
+<td>确定性业务代码，按固定文档集成</td>
+<td>概率推理的 LLM，靠描述现场选工具</td>
+</tr>
+<tr>
+<td><strong>接口粒度</strong></td>
+<td>资源导向，强调正交 CRUD 复用</td>
+<td>意图导向，只读按任务聚合，写操作职责单一</td>
+</tr>
+<tr>
+<td><strong>Schema 定位</strong></td>
+<td>契约校验为主，说明字段往往简略</td>
+<td>直接进入上下文的“操作手册”</td>
+</tr>
+<tr>
+<td><strong>返回体策略</strong></td>
+<td>返回完整实体，由调用方裁剪</td>
+<td>强制字段投影、游标分页与硬字节截断</td>
+</tr>
+<tr>
+<td><strong>错误处理</strong></td>
+<td>HTTP 状态码配错误码，供人工排查</td>
+<td>用 <code>isError: true</code> 返回模型可执行指令</td>
+</tr>
+<tr>
+<td><strong>写操作安全</strong></td>
+<td>依赖网关鉴权与前端弹窗确认</td>
+<td>服务端绑定会话身份、写确认、幂等限流</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="schema-design-guardrails"><a href="#schema-design-guardrails" class="headerlink" title="二、工具 Schema 设计防跑偏指南"></a>二、工具 Schema 设计防跑偏指南</h2>
+
+<p>在 MCP 中，参数 Schema 既是喂给模型的调用约束，也是服务端的运行时校验防线。使用 Node.js / TypeScript 配合 <code>@modelcontextprotocol/sdk</code> 与 <code>zod</code>，可以把声明与校验收口到同一份代码里。</p>
+
+<h3 id="zod-narrowing-and-descriptions"><a href="#zod-narrowing-and-descriptions" class="headerlink" title="2.1 收窄输入空间，把 .describe() 当作调用手册"></a>2.1 收窄输入空间，把 <code>.describe()</code> 当作调用手册</h3>
+
+<p>模型填错参数，多数是因为接口留了过多自由发挥空间，设计 Schema 应守住五点：</p>
+
+<ul>
+<li><strong>枚举替代自由字符串</strong>：状态字段用 <code>z.enum([...])</code> 锁死取值，避免模型混传 <code>"已完成"</code>、<code>"PAID"</code> 或自造词。</li>
+<li><strong>数值与数组设硬边界</strong>：分页 <code>limit</code> 限制 <code>.min(1).max(20)</code>，批量 ID 数组设 <code>.max(20)</code>，日期用正则限定 <code>YYYY-MM-DD</code>。</li>
+<li><strong>保持扁平结构</strong>：尽量用一层标量字段替代复杂的 <code>z.union</code> 或多层嵌套对象，扁平 Schema 在各类模型的结构化采样中稳定得多。</li>
+<li><strong>字段命名带业务语义</strong>：用 <code>order_no</code>、<code>refund_reason_code</code> 替代含糊的 <code>id</code> 或 <code>type</code>。</li>
+<li><strong><code>.describe()</code> 写清格式与前置依赖</strong>：标明默认值、游标来源，并在工具描述里写清“未知单号时先调用 <code>search_orders</code>”。</li>
+</ul>
+
+<h3 id="pagination-and-truncation"><a href="#pagination-and-truncation" class="headerlink" title="2.2 字段投影、游标分页与输出硬截断"></a>2.2 字段投影、游标分页与输出硬截断</h3>
+
+<p>不要直接 <code>JSON.stringify</code> ORM 实体。工具层必须做字段投影，只保留推理需要的最小字段；列表接口统一走游标分页，并在出口按 UTF-8 字节数设置硬上限（如 12KB），触发截断时明确提示模型缩小范围。</p>
+
+<pre class="language-typescript"><code class="language-typescript">import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+
+const MAX_RESPONSE_BYTES = 12 * 1024;
+
+const SearchOrdersInput = {
+  status: z
+    .enum(["pending_payment", "paid", "shipped", "refund_requested"])
+    .optional()
+    .describe("订单状态过滤；不传则返回全部状态"),
+  created_after: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式必须为 YYYY-MM-DD")
+    .optional()
+    .describe("起始创建日期（UTC），例如 2026-12-01"),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(20)
+    .default(10)
+    .describe("单页条数，范围 1~20，默认 10"),
+  cursor: z
+    .string()
+    .max(128)
+    .optional()
+    .describe("分页游标，从上次响应的 next_cursor 原样传入"),
+};
+
+function buildTruncatedResponse&lt;T&gt;(
+  items: T[],
+  nextCursor: string | null,
+  maxBytes = MAX_RESPONSE_BYTES
+) {
+  const kept: T[] = [];
+  let truncated = false;
+
+  for (const item of items) {
+    const candidate = JSON.stringify({
+      items: [...kept, item],
+      next_cursor: nextCursor,
+    });
+    if (Buffer.byteLength(candidate, "utf8") &gt; maxBytes) {
+      truncated = true;
+      break;
+    }
+    kept.push(item);
+  }
+
+  return {
+    items: kept,
+    returned_count: kept.length,
+    truncated,
+    has_more: truncated || nextCursor !== null,
+    next_cursor: truncated ? null : nextCursor,
+    hint: truncated
+      ? "响应超限已截断，请缩小 created_after 范围或减小 limit。"
+      : undefined,
+  };
+}
+
+export function registerOrderTools(server: McpServer, orderRepo: OrderRepository) {
+  server.registerTool(
+    "search_orders",
+    {
+      title: "按条件检索订单摘要",
+      description:
+        "分页查询当前租户的订单摘要（仅含单号、状态、金额与时间）。" +
+        "若需排查履约异常，请先获取 order_no 再调用 diagnose_order_fulfillment。",
+      inputSchema: SearchOrdersInput,
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async (args, extra) =&gt; {
+      if (args.created_after &amp;&amp; new Date(args.created_after).getTime() &gt; Date.now()) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                code: "INVALID_DATE_RANGE",
+                retryable: true,
+                message: "created_after 不能晚于当前日期。",
+                next_action: "请将 created_after 调整为不晚于今天的日期后重试。",
+              }),
+            },
+          ],
+        };
+      }
+
+      const tenantId = resolveTenantFromSession(extra.sessionId);
+      const { rows, nextCursor } = await orderRepo.searchSummary({
+        tenantId,
+        status: args.status,
+        createdAfter: args.created_after,
+        limit: args.limit,
+        cursor: args.cursor,
+      });
+
+      const payload = buildTruncatedResponse(rows, nextCursor);
+      return {
+        content: [{ type: "text", text: JSON.stringify(payload) }],
+      };
+    }
+  );
+}</code></pre>
+
+<p>细节上，列表检索命中 0 条属于正常结果，应返回空数组而非 <code>isError: true</code>；只有参数违背约束、游标失效或强依赖主键查无记录时，才应返回错误状态。截断守卫里使用 <code>Buffer.byteLength</code> 而非 <code>string.length</code>，是因为中文在 UTF-8 下占 3 字节，按字节计量更能准确守住上下文预算，同时显式返回 <code>returned_count</code> 与 <code>has_more</code> 也能避免模型误把截断结果当成全量数据。</p>
+
+<h2 id="actionable-error-design"><a href="#actionable-error-design" class="headerlink" title="三、错误设计：把报错写成“给模型看的下一步指令”"></a>三、错误设计：把报错写成“给模型看的下一步指令”</h2>
+
+<p>给前端返回 <code>400 Bad Request</code> 和 <code>"invalid parameter"</code>，开发看日志就能修；但直接抛给 Agent，模型缺少修正依据，往往原地重复传错参数，或直接编造结论。</p>
+
+<h3 id="protocol-vs-tool-error"><a href="#protocol-vs-tool-error" class="headerlink" title="3.1 分清协议层错误与 isError: true"></a>3.1 分清协议层错误与 <code>isError: true</code></h3>
+
+<p>MCP 将故障分为两层：JSON-RPC 协议错误用于工具不存在、帧格式损坏、连接中断等基础设施故障；业务执行失败则应返回正常的 <code>CallToolResult</code>，并在顶层标记 <code>isError: true</code>。</p>
+
+<p>很多 Host 遇到未捕获协议异常会判定 Server 故障并中止会话，而收到 <code>isError: true</code> 时会把错误内容喂回模型上下文。把参数越界、单号缺失、状态冲突收敛到 <code>isError: true</code>，并以紧凑 JSON 字符串放在 <code>content</code> 文本块里返回，既能兼容所有主流客户端，又能让模型在同一轮推理内自我纠偏。</p>
+
+<h3 id="recoverable-vs-fatal-errors"><a href="#recoverable-vs-fatal-errors" class="headerlink" title="3.2 区分可恢复错误与不可恢复错误"></a>3.2 区分可恢复错误与不可恢复错误</h3>
+
+<p>结构化错误应固定包含 <code>code</code>、<code>retryable</code>、<code>message</code> 和 <code>next_action</code> 四个字段，明确划清两类语义：</p>
+
+<ul>
+<li><strong>可恢复错误（<code>retryable: true</code>）</strong>：改参数或补前序查询即可自愈，例如时间跨度超限、游标过期、精确单号未命中但可改用模糊搜索，<code>next_action</code> 必须指明具体改法或替代工具名。</li>
+<li><strong>不可恢复错误（<code>retryable: false</code>）</strong>：越权访问、超出退单期、下游熔断，<code>next_action</code> 应明确阻断重试，指导模型向用户说明原因或转人工处理。</li>
+</ul>
+
+<pre class="language-json"><code class="language-json">{
+  "recoverable_error": {
+    "code": "INVALID_DATE_RANGE",
+    "retryable": true,
+    "message": "查询跨度为 120 天，超过单次最大允许的 30 天上限。",
+    "next_action": "请按不超过 30 天的窗口分段调用 search_orders。"
+  },
+  "non_recoverable_error": {
+    "code": "REFUND_WINDOW_EXPIRED",
+    "retryable": false,
+    "message": "订单 ORD-20261201-8842 已签收超过 15 天，禁止自动退款。",
+    "next_action": "请勿重试，直接告知用户超期原因并引导创建售后工单。"
+  }
+}</code></pre>
+
+<p>错误出口必须脱敏，绝不透传堆栈、SQL 语句或上游 500 HTML 页面，既防信息泄露，也省上下文预算。</p>
+
+<h2 id="production-guardrails"><a href="#production-guardrails" class="headerlink" title="四、生产防线：鉴权隔离、读写分级与幂等限流"></a>四、生产防线：鉴权隔离、读写分级与幂等限流</h2>
+
+<p>带写操作和多租户隔离的 MCP Server，安全底线必须由服务端代码强制执行，绝不能寄希望于 Prompt 里的口头提醒。</p>
+
+<h3 id="identity-and-write-confirmation"><a href="#identity-and-write-confirmation" class="headerlink" title="4.1 身份不信任模型入参，写操作分级确认"></a>4.1 身份不信任模型入参，写操作分级确认</h3>
+
+<p><strong>服务端绑定身份</strong>：绝不要让模型在工具参数里传入 <code>tenant_id</code> 或 <code>user_id</code>。一旦上下文混入外部工单里的提示词注入，模型就可能篡改租户参数越权查数。身份主体（Principal）与 Scope 必须从传输会话解析——Streamable HTTP 校验 OAuth 2.1 Bearer Token，本地 stdio 绑定启动凭据，查询条件由服务端强行注入 <code>principal.tenantId</code>。</p>
+
+<p><strong>读写分级与两阶段确认</strong>：注册工具时如实声明 <code>annotations</code>（<code>readOnlyHint</code>、<code>destructiveHint</code>、<code>idempotentHint</code>），供 Host 触发人工授权弹窗。对退款、删库、改配置等高危写操作，服务端应进一步采用两阶段设计：第一步调用 <code>preview_refund</code> 返回影响金额、目标账户以及一个 5 分钟有效的 HMAC 签名 <code>confirm_token</code>；第二步 <code>commit_refund</code> 不仅校验签名与过期时间，还要核对当前 <code>principal.actorId</code> 与 <code>order_no</code> 完全一致，防止令牌被张冠李戴。</p>
+
+<h3 id="idempotency-and-rate-limit"><a href="#idempotency-and-rate-limit" class="headerlink" title="4.2 幂等键、滑动窗口限流与超时联动"></a>4.2 幂等键、滑动窗口限流与超时联动</h3>
+
+<p>Agent 在超时重试或规划回退时极易重复调用写工具。所有写操作应要求携带 <code>idempotency_key</code>，在 Redis 按 <code>(tenant_id, tool_name, idempotency_key)</code> 加锁并缓存结果，同时将该键透传给下游核心服务。再叠加租户加工具维度的滑动窗口限流，并用 <code>AbortSignal.any</code> 联动客户端取消与服务端硬超时，防止失控会话打垮连接池。</p>
+
+<pre class="language-typescript"><code class="language-typescript">import { randomUUID } from "node:crypto";
+import pino from "pino";
+
+// stdio 模式下日志强制写入 fd 2 (stderr)，禁止污染 stdout
+const logger = pino({ level: process.env.LOG_LEVEL ?? "info" }, pino.destination(2));
+
+interface Principal {
+  tenantId: string;
+  actorId: string;
+  scopes: string[];
+}
+
+interface GuardOptions {
+  toolName: string;
+  requiredScope: string;
+  isWrite: boolean;
+  timeoutMs?: number;
+}
+
+interface ToolErrorPayload {
+  code: string;
+  retryable: boolean;
+  message: string;
+  next_action: string;
+}
+
+function buildErrorResult(
+  traceId: string,
+  toolName: string,
+  startMs: number,
+  metrics: ToolMetricsRecorder,
+  err: ToolErrorPayload
+) {
+  const text = JSON.stringify({ trace_id: traceId, ...err });
+  metrics.record(toolName, Date.now() - startMs, Buffer.byteLength(text, "utf8"), err.code);
+  return {
+    isError: true,
+    content: [{ type: "text" as const, text }],
+  };
+}
+
+export function withProductionGuards&lt;TArgs extends { idempotency_key?: string }&gt;(
+  opts: GuardOptions,
+  deps: {
+    auth: SessionAuthResolver;
+    rateLimiter: SlidingWindowLimiter;
+    idempotency: IdempotencyStore;
+    metrics: ToolMetricsRecorder;
+  },
+  handler: (
+    args: TArgs,
+    ctx: { principal: Principal; signal: AbortSignal; traceId: string }
+  ) =&gt; Promise&lt;string&gt;
+) {
+  return async (args: TArgs, extra: { sessionId?: string; signal: AbortSignal }) =&gt; {
+    const startMs = Date.now();
+    const traceId = randomUUID();
+
+    // 1. 从会话解析身份与权限，不信任模型入参
+    const principal = await deps.auth.resolve(extra.sessionId);
+    if (!principal || !principal.scopes.includes(opts.requiredScope)) {
+      return buildErrorResult(traceId, opts.toolName, startMs, deps.metrics, {
+        code: "FORBIDDEN_SCOPE",
+        retryable: false,
+        message: `当前会话缺少 ${opts.requiredScope} 权限。`,
+        next_action: "请停止重试，告知用户联系管理员授权。",
+      });
+    }
+
+    // 2. 租户 + 工具维度滑动窗口限流
+    const allowed = await deps.rateLimiter.consume(`${principal.tenantId}:${opts.toolName}`);
+    if (!allowed) {
+      return buildErrorResult(traceId, opts.toolName, startMs, deps.metrics, {
+        code: "RATE_LIMITED",
+        retryable: true,
+        message: "当前窗口内调用频次已达上限。",
+        next_action: "请先汇总已有结果，稍后再发起必要调用。",
+      });
+    }
+
+    // 3. 写工具强制幂等键与防并发锁
+    let idemKey: string | null = null;
+    if (opts.isWrite) {
+      if (!args.idempotency_key) {
+        return buildErrorResult(traceId, opts.toolName, startMs, deps.metrics, {
+          code: "MISSING_IDEMPOTENCY_KEY",
+          retryable: true,
+          message: "写操作缺少必填的 idempotency_key。",
+          next_action: "请基于业务单号与操作类型生成稳定幂等键后重试。",
+        });
+      }
+      idemKey = `mcp:idem:${principal.tenantId}:${opts.toolName}:${args.idempotency_key}`;
+      const state = await deps.idempotency.acquireOrGet(idemKey, 300);
+      if (state.status === "completed") {
+        return { content: [{ type: "text" as const, text: state.payload }] };
+      }
+      if (state.status === "in_progress") {
+        return buildErrorResult(traceId, opts.toolName, startMs, deps.metrics, {
+          code: "IDEMPOTENCY_CONFLICT",
+          retryable: true,
+          message: "相同幂等键的请求正在执行中。",
+          next_action: "请勿并发重放，稍后调用只读工具核对状态。",
+        });
+      }
+    }
+
+    // 4. 联动客户端取消与服务端超时
+    const signal = AbortSignal.any([
+      extra.signal,
+      AbortSignal.timeout(opts.timeoutMs ?? 8000),
+    ]);
+
+    try {
+      const payload = await handler(args, { principal, signal, traceId });
+      if (idemKey) {
+        await deps.idempotency.markCompleted(idemKey, payload, 86400);
+      }
+
+      const durationMs = Date.now() - startMs;
+      const responseBytes = Buffer.byteLength(payload, "utf8");
+      logger.info({
+        trace_id: traceId,
+        tool: opts.toolName,
+        tenant_id: principal.tenantId,
+        duration_ms: durationMs,
+        response_bytes: responseBytes,
+        is_error: false,
+      });
+      deps.metrics.record(opts.toolName, durationMs, responseBytes, "ok");
+
+      return { content: [{ type: "text" as const, text: payload }] };
+    } catch (err) {
+      const isTimeout = err instanceof Error &amp;&amp; err.name === "TimeoutError";
+      // 超时不立即释放本地锁，交由短 TTL 与下游幂等键防重放
+      if (idemKey &amp;&amp; !isTimeout) {
+        await deps.idempotency.release(idemKey);
+      }
+
+      logger.error({
+        trace_id: traceId,
+        tool: opts.toolName,
+        tenant_id: principal.tenantId,
+        duration_ms: Date.now() - startMs,
+        err_name: err instanceof Error ? err.name : "UnknownError",
+      });
+
+      return buildErrorResult(traceId, opts.toolName, startMs, deps.metrics, {
+        code: isTimeout ? "UPSTREAM_TIMEOUT" : "UPSTREAM_UNAVAILABLE",
+        retryable: isTimeout,
+        message: isTimeout ? "下游响应超时，变更状态未确认。" : "下游服务暂时不可用。",
+        next_action: isTimeout
+          ? "若是写操作，请先查只读状态，切勿换新幂等键重放。"
+          : "请停止重试并向用户反馈服务异常。",
+      });
+    }
+  };
+}</code></pre>
+
+<p>注意上述捕获分支里的一个关键取舍：遇到 <code>TimeoutError</code> 时并没有立刻删除本地幂等锁。因为下游超时并不意味着业务一定未提交，保留短 TTL 锁窗口并明确引导模型先查只读状态，才能把超时期并发重放造成的重复出款或重复建单风险压到最低。</p>
+
+<h2 id="observability-and-debugging"><a href="#observability-and-debugging" class="headerlink" title="五、可观测性与调试：管住日志，看清每一次 Tool Call"></a>五、可观测性与调试：管住日志，看清每一次 Tool Call</h2>
+
+<p>MCP Server 上线后的排障效率，取决于日志通道是否干净以及能否按工具维度看见模型的真实调用模式。</p>
+
+<h3 id="never-log-to-stdout"><a href="#never-log-to-stdout" class="headerlink" title="5.1 stdio 模式铁律：绝不向 stdout 打印任何日志"></a>5.1 stdio 模式铁律：绝不向 <code>stdout</code> 打印任何日志</h3>
+
+<p>本地或 Sidecar 场景下，MCP 最常用 <code>stdio</code> 传输，通过 <code>stdin</code>/<code>stdout</code> 交换换行分隔的 JSON-RPC 2.0 帧。<code>stdout</code> 是纯粹的协议通道——哪怕业务代码留了一句 <code>console.log</code>，或第三方驱动在启动阶段往标准输出打了一条加载提示，都会立刻破坏消息帧并导致 Host 静默断连。</p>
+
+<p>工程上需要三条硬约束：第一，日志库（如 <code>pino</code>）显式绑定 <code>fd 2</code>（<code>stderr</code>），无外部库时只用 <code>console.error</code> 输出单行 JSON；第二，ESLint 开启 <code>no-console</code> 并在入口最顶部将 <code>console.log</code> 重定向到 <code>console.error</code>，同时为 <code>dotenv</code> 等常见依赖开启静默模式，防止第三方库悄悄写坏标准输出；第三，切换为远程 Streamable HTTP 部署后，协议流量改走 HTTP 响应体，才恢复常规容器标准输出采集。</p>
+
+<h3 id="metrics-and-regression"><a href="#metrics-and-regression" class="headerlink" title="5.2 核心指标监控与回归调试闭环"></a>5.2 核心指标监控与回归调试闭环</h3>
+
+<p>由于业务报错都经 <code>isError: true</code> 返回，仅看 HTTP 200 毫无意义。线上监控应按 <code>tool_name</code> 与 <code>trace_id</code> 聚合四类核心指标：</p>
+
+<ul>
+<li><strong>Tool Call P95 耗时与超时率</strong>：定位拖慢 Agent 推理链的慢聚合接口。</li>
+<li><strong><code>isError</code> 错误码分布</strong>：若参数校验错误占比持续高于 5%，往往意味着 Schema 的 <code>.describe()</code> 或枚举设计不清，应优先修订工具说明。</li>
+<li><strong>响应字节数 P95 与截断率</strong>：及时发现下游字段膨胀，避免悄悄挤爆上下文窗口。</li>
+<li><strong>单会话调用频次与限流触发率</strong>：捕获陷入死循环探查的异常会话。</li>
+</ul>
+
+<p>联调阶段先用官方 MCP Inspector 核对 Schema、边界校验与错误文案；上线前沉淀固定回归集，覆盖多步查询、缺参自愈、越权拒绝与写操作重放四类路径。</p>
+
+<p>归根结底，写生产级 MCP Server 是把“给人看的接口文档”升级为“给模型用的可执行契约”：把粒度收拢到业务意图，把安全锁死在 Schema、鉴权和幂等里，再用干净的日志与指标闭环迭代，后端工具才能稳定承接真实业务流量。</p>]]></content>
+      <categories>
+        <category>后端</category>
+        <category>AI</category>
+      </categories>
+      <tags>
+        <tag> AI Agent </tag>
+        <tag> 工程化 </tag>
+        <tag> TypeScript </tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>RAG 为什么在生产环境不好用？一套可落地的检索与评测排查清单</title>
+    <url>/2026/12/23/production-rag-retrieval-evaluation-checklist/</url>
+    <content><![CDATA[<p>拿五份干净的 PDF 跑通一个 RAG Demo 往往只需一个下午，演示时对答如流。但把五万份 Confluence 页面、历史工单、接口文档和制度 PDF 接进生产库后，上线第一周就开始频繁翻车：查报错码答非所问、表格数值串行、把废止的旧规则当现行标准，甚至知识库压根没写的内容，模型也能编得有鼻子有眼。</p>
+<p>不少团队第一反应是换更贵的基座模型或堆叠 Prompt，结果账单翻倍，准确率原地踏步。根源在于把 RAG 当成了纯大模型对话系统来调，忽略了它的本质是<strong>信息检索系统（IR）叠加受控生成系统</strong>——前面送进去的是错误或残缺的证据，后面换再强的模型也无力回天。</p>
+<h2 id="locate-failure-retrieval-vs-generation"><a href="#locate-failure-retrieval-vs-generation" class="headerlink" title="一、先定位死因：把检索故障和生成故障拆开"></a>一、先定位死因：把检索故障和生成故障拆开</h2>
+<p>生产复盘显示，大约八成的 RAG 翻车不是模型推理弱，而是检索阶段压根没把正确证据送进上下文，或送进去的是一堆互相干扰的残缺碎片。</p>
+<h3 id="recall-vs-faithfulness"><a href="#recall-vs-faithfulness" class="headerlink" title="用 Recall@K 与 Faithfulness 切一刀"></a>用 Recall@K 与 Faithfulness 切一刀</h3>
+<p>拿到一条线上 Bad Case，第一步永远不是改 Prompt，而是打印当次请求实际送给 LLM 的 <code>Top-K</code> 证据，用两个正交指标做二分定位：</p>
+<ul>
+<li><strong>检索层看 <code>Recall@K</code></strong>：包含正确答案的原文片段是否进入了前 <code>K</code> 条？若未命中，问题就在文档解析、切分、分词、召回、元数据过滤或精排截断，此时改提示词纯属白费力气。</li>
+<li><strong>生成层看 <code>Faithfulness</code>（忠实度）</strong>：若正确证据已在上下文中，模型却漏掉关键条件、曲解数字或混入外部记忆，故障才落在生成侧——常见诱因是上下文噪音过多引发“中间迷失”、新旧版本冲突，以及缺少引用与拒答约束。</li>
+</ul>
+<p>下图概括了生产级 RAG 的五段式链路与离线评测闭环，排查时可按阶段逐层定位：</p>
+<figure class="ed-diagram" role="img" aria-label="生产级 RAG 全链路与评测闭环架构图：从版面解析与结构化切分、父子索引，经过 BM25 与 Dense 双路混合检索及元数据硬过滤，进入 RRF 融合与 Cross-Encoder 精排门控，分支至带片段级引用的受控生成或低分短路拒答，并通过线上日志回流至离线评测集形成持续回归闭环">
+  <svg viewBox="0 0 780 322" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="var(--ed-font-sans, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif)" style="max-width:780px;height:auto;display:block;margin:0 auto;">
+    <defs>
+      <marker id="rag-arrow-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ed-text-muted, #76808a)"/>
+      </marker>
+      <marker id="rag-arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ed-accent, #234e70)"/>
+      </marker>
+    </defs>
+    <!-- Stage headers -->
+    <text x="94" y="23" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ed-text-muted, #76808a)">1. 入库与索引</text>
+    <text x="291" y="23" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ed-text-muted, #76808a)">2. 双路混合检索</text>
+    <text x="488" y="23" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ed-text-muted, #76808a)">3. 融合与精排</text>
+    <text x="681" y="23" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ed-text-muted, #76808a)">4. 受控生成</text>
+    <!-- Column 2 & Column 4 subtle dashed frames -->
+    <rect x="204" y="36" width="174" height="162" rx="10" fill="none" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.1" stroke-dasharray="4 3"/>
+    <rect x="592" y="36" width="178" height="162" rx="10" fill="none" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.1" stroke-dasharray="4 3"/>
+    <!-- Connectors: Col 1a -> Col 1b -->
+    <path d="M 94 106 L 94 124" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#rag-arrow-muted)"/>
+    <!-- Connectors: Col 1b -> Col 2a, Col 2b -->
+    <path d="M 174 152 C 192 152, 190 72, 210 72" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#rag-arrow-muted)"/>
+    <path d="M 174 162 C 192 162, 192 140, 210 140" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#rag-arrow-muted)"/>
+    <!-- Connectors: Col 2a, Col 2b -> Col 3a -->
+    <path d="M 370 72 L 404 72" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#rag-arrow-muted)"/>
+    <path d="M 370 140 C 390 140, 386 84, 404 84" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#rag-arrow-muted)"/>
+    <!-- Connectors: Col 3a -> Col 3b -->
+    <path d="M 488 106 L 488 124" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#rag-arrow-muted)"/>
+    <!-- Connectors: Col 3b -> Col 4a (pass) and Col 4b (abstain) -->
+    <path d="M 570 148 C 587 148, 583 78, 598 78" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.6" marker-end="url(#rag-arrow-accent)"/>
+    <path d="M 570 162 L 598 162" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#rag-arrow-muted)"/>
+    <!-- Connectors: Col 4 -> Eval Loop, and Eval Loop -> Col 1/2/3 -->
+    <path d="M 681 198 L 681 234" fill="none" stroke="var(--ed-text-muted, #76808a)" stroke-width="1.5" marker-end="url(#rag-arrow-muted)"/>
+    <path d="M 94 236 L 94 194" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#rag-arrow-accent)"/>
+    <path d="M 291 236 L 291 200" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#rag-arrow-accent)"/>
+    <path d="M 488 236 L 488 194" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#rag-arrow-accent)"/>
+    <!-- Connector annotations -->
+    <text x="192" y="220" text-anchor="middle" font-size="10.5" font-weight="500" fill="var(--ed-accent, #234e70)">按归因定向迭代</text>
+    <text x="671" y="220" text-anchor="end" font-size="10.5" fill="var(--ed-text-muted, #76808a)">线上日志 / 点踩回流</text>
+    <!-- Col 1 Nodes -->
+    <rect x="14" y="40" width="160" height="66" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="94" y="67" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ed-text, #1f2328)">版面解析与结构切分</text>
+    <text x="94" y="87" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">保留表格 / 代码块边界</text>
+    <rect x="14" y="126" width="160" height="66" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="94" y="153" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ed-text, #1f2328)">上下文增强与父子索引</text>
+    <text x="94" y="173" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">标题前缀 + 元数据标签</text>
+    <!-- Col 2 Nodes -->
+    <rect x="212" y="44" width="158" height="56" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="291" y="67" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ed-text, #1f2328)">BM25 词法检索</text>
+    <text x="291" y="85" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">报错码 / 专有名词 / 版本号</text>
+    <rect x="212" y="112" width="158" height="56" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="291" y="135" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ed-text, #1f2328)">Dense 向量检索</text>
+    <text x="291" y="153" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">语义近义 / 跨表达匹配</text>
+    <text x="291" y="187" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">元数据硬过滤（权限 / 版本）</text>
+    <!-- Col 3 Nodes -->
+    <rect x="406" y="40" width="164" height="66" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="488" y="67" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ed-text, #1f2328)">RRF 倒数排序融合</text>
+    <text x="488" y="87" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">双路合并去重 -&gt; Top-20</text>
+    <rect x="406" y="126" width="164" height="66" rx="8" fill="var(--ed-accent-soft, rgba(35,78,112,0.08))" stroke="var(--ed-accent, #234e70)" stroke-width="1.4"/>
+    <text x="488" y="153" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ed-accent, #234e70)">Cross-Encoder 精排</text>
+    <text x="488" y="173" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">截断 Top-5 + 阈值门控</text>
+    <!-- Col 4 Nodes -->
+    <rect x="600" y="44" width="162" height="68" rx="8" fill="var(--ed-accent-soft, rgba(35,78,112,0.08))" stroke="var(--ed-accent, #234e70)" stroke-width="1.4"/>
+    <text x="681" y="69" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ed-text, #1f2328)">受控生成与引用溯源</text>
+    <text x="681" y="87" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">强制 [1][2] 片段级引用</text>
+    <text x="681" y="102" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">编号后校验与原文锚点</text>
+    <rect x="600" y="128" width="162" height="60" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <text x="681" y="153" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ed-text, #1f2328)">低分短路拒答</text>
+    <text x="681" y="172" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">低于阈值拦截 / 反问澄清</text>
+    <!-- Bottom Band: Offline Eval Loop -->
+    <rect x="14" y="236" width="756" height="70" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-accent, #234e70)" stroke-width="1.2"/>
+    <text x="32" y="262" text-anchor="start" font-size="12.5" font-weight="600" fill="var(--ed-accent, #234e70)">5. 离线评测与 Bad Case 回归闭环</text>
+    <text x="32" y="284" text-anchor="start" font-size="11" fill="var(--ed-text-secondary, #57606a)">日志快照留存 -&gt; 沉淀 50~100 条真实样本 -&gt; CI 回归门禁</text>
+    <rect x="476" y="250" width="134" height="42" rx="6" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1"/>
+    <text x="543" y="268" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ed-text, #1f2328)">检索层指标</text>
+    <text x="543" y="284" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">Recall@K / MRR@K</text>
+    <rect x="622" y="250" width="134" height="42" rx="6" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1"/>
+    <text x="689" y="268" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ed-text, #1f2328)">生成层指标</text>
+    <text x="689" y="284" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">Faithfulness / 拒答率</text>
+  </svg>
+</figure>
+<h3 id="symptom-troubleshooting-checklist"><a href="#symptom-troubleshooting-checklist" class="headerlink" title="生产排查清单：从症状反推根因"></a>生产排查清单：从症状反推根因</h3>
+<p>线上排查按症状对表检查，通常十分钟内就能锁定首要责任层：</p>
+<div class="table-wrap"><table><thead><tr><th>线上典型症状</th><th>优先定位层</th><th>关键诊断信号</th><th>优先工程修复动作</th></tr></thead><tbody><tr><td>搜报错码、字段名、型号或版本号搜不到</td><td>检索层（召回）</td><td><code>Recall@K</code> 低；未开 BM25 或分词切碎标识符</td><td>上线 BM25 + Dense 混合检索与 RRF，保留标识符分词</td></tr><tr><td>表格数值张冠李戴，代码示例缺头少尾</td><td>入库层（解析/切分）</td><td>召回片段丢表头，或从代码块中间截断</td><td>改结构感知切分，禁切表格与代码块，表格分片补表头</td></tr><tr><td>把废弃制度或旧版配置当成现行标准</td><td>索引层（元数据）</td><td>召回混入过期文档或跨租户文档</td><td>写入 <code>status</code>、<code>effective_at</code>、<code>tenant_id</code> 并在检索前硬过滤</td></tr><tr><td>知识库未收录，模型仍编出完整条款</td><td>精排门控 + 生成层</td><td><code>top1_score</code> 偏低仍生成；<code>Faithfulness</code> 低</td><td>增设精排低分短路拒答，Prompt 给拒答出口并校验引用</td></tr><tr><td>正确片段在列表内，回答却漏掉关键条件</td><td>精排 + 上下文编排</td><td><code>Recall@20</code> 高但 <code>MRR@5</code> 低，噪音片段多</td><td>接 Cross-Encoder 精排截断 Top-5，用父子文档补全上下文</td></tr><tr><td>首字延迟超 4 秒，单次调用账单飙升</td><td>链路编排层</td><td>全量请求串行跑改写、大批量精排和长上下文</td><td>改写改为低分按需触发，双路并行，收紧精排与 Token 上限</td></tr></tbody></table></div>
+<h2 id="document-parsing-and-chunking"><a href="#document-parsing-and-chunking" class="headerlink" title="二、文档解析与切分：别在入库第一公里埋雷"></a>二、文档解析与切分：别在入库第一公里埋雷</h2>
+<p>许多团队花两周挑向量库，入库脚本却直接套用 <code>chunk_size=500</code>、<code>chunk_overlap=50</code> 一刀切。第一公里制造的垃圾数据，下游无论怎么调参都补不回来。</p>
+<h3 id="structure-aware-parsing"><a href="#structure-aware-parsing" class="headerlink" title="表格、代码块与复杂版面的“腰斩”问题"></a>表格、代码块与复杂版面的“腰斩”问题</h3>
+<p>企业最有查询价值的信息集中在参数表、报错码表、限额表和配置代码里。按字符数硬切必然导致两类损毁：表格表头留在第一块，下半截只剩孤零零的数字，向量语义和模型理解同时崩塌；双栏 PDF 跨栏抽取把左右句拼成乱码，YAML 或 SQL 代码块被从中间劈开，参数定义和生效条件彻底失联。</p>
+<p>入库切分必须升级为<strong>结构感知（Structure-aware Chunking）</strong>：Markdown 和 HTML 按 AST 标题与块边界切分，围栏代码块与表格作为原子块保护；超长表格按行拆片时，每片自动补齐表头行（或转写为“列名：值”的紧凑行文本）；PDF 引入版面分析还原多栏阅读顺序、剔除页眉页脚后再切分。</p>
+<h3 id="contextual-retrieval-parent-child"><a href="#contextual-retrieval-parent-child" class="headerlink" title="补齐上下文：标题前缀注入与父子文档策略"></a>补齐上下文：标题前缀注入与父子文档策略</h3>
+<p>即便格式完整，孤立片段也常出现指代悬空——例如“该超时阈值在 3.2 版本后调整为 30 秒”，脱离章节后谁都不知道它指代哪个服务。生产实践有两套高性价比解法：</p>
+<ul>
+<li><strong>上下文前缀注入（Contextual Retrieval）</strong>：轻量版直接将 <code>文档标题 &gt; 一级标题 &gt; 二级标题</code> 及服务名、版本号拼在 Chunk 头部一起建向量与倒排索引；高价值规则文档可在离线入库时用小模型为每个块补一两句背景定位摘要，把代词还原成明确实体。</li>
+<li><strong>父子文档检索（Parent-Child / Small-to-Big）</strong>：把“检索粒度”和“阅读粒度”解耦——用 200 到 350 字的小子块建索引，避免主题混杂稀释向量；在线命中子块并去重后，回溯其所属父块（完整小节或 800 到 1,200 字上下文）送给 LLM，兼顾搜得准与读得全。</li>
+</ul>
+<h2 id="hybrid-search-rrf-and-rerank"><a href="#hybrid-search-rrf-and-rerank" class="headerlink" title="三、混合检索与精排：补齐纯向量的词法盲区"></a>三、混合检索与精排：补齐纯向量的词法盲区</h2>
+<p>纯 Dense 向量检索在生产环境一定会遇到盲区。向量擅长捕捉“怎么退货”和“申请退款流程”这类语义近义，却对低频精确符号极度钝感：用户查 <code>ERR_QUOTA_4291</code>、<code>max_in_flight_requests</code> 或 <code>v2.14.3</code> 的默认行为，纯向量往往把泛泛介绍“限流最佳实践”的文章排在前面，写着精确报错码的那一页掉到第 30 名开外。</p>
+<h3 id="bm25-dense-and-rrf"><a href="#bm25-dense-and-rrf" class="headerlink" title="BM25 + Dense 双路召回与 RRF 融合"></a>BM25 + Dense 双路召回与 RRF 融合</h3>
+<p>生产检索的稳妥基线是 <strong>BM25 与 Dense 并行双路召回</strong>，并在两路查询前下推<strong>元数据硬过滤</strong>（租户 <code>tenant_id</code>、生效状态、产品线），别指望相似度去兜底权限与时效。同时给 BM25 配置贴合业务的词典与分词器，避免把报错码和版本号切碎。</p>
+<p>两路分数尺度完全不同（BM25 为无界正实数，余弦相似度在 <code>[-1, 1]</code>），直接加权相加极易因分布漂移调崩。工程上优先用 <strong>RRF（Reciprocal Rank Fusion，倒数排序融合）</strong>，只依赖排名位次，公式为 <code>score(d) = sum(w / (k + rank(d)))</code>（默认 <code>k=60</code>），免去复杂归一化且对单路异常高分稳健。下面这段实现额外记录了 <code>sources</code> 各路原始名次，线上看日志即可分辨是 BM25 还是 Dense 命中了目标文档：</p>
+<pre class="language-python"><code class="language-python">from collections import defaultdict
+from dataclasses import dataclass, field
+
+
+@dataclass
+class RetrievedChunk:
+    chunk_id: str
+    content: str
+    metadata: dict[str, str]
+    rrf_score: float = 0.0
+    sources: dict[str, int] = field(default_factory=dict)
+
+
+def reciprocal_rank_fusion(
+    ranked_lists: dict[str, list[RetrievedChunk]],
+    weights: dict[str, float] | None = None,
+    k: int = 60,
+    top_n: int = 20,
+) -&gt; list[RetrievedChunk]:
+    """合并多路召回（如 bm25 + dense），保留各路原始排名便于线上排障。"""
+    weights = weights or {name: 1.0 for name in ranked_lists}
+    scores: dict[str, float] = defaultdict(float)
+    merged: dict[str, RetrievedChunk] = {}
+
+    for channel, chunks in ranked_lists.items():
+        channel_weight = weights.get(channel, 1.0)
+        for rank, chunk in enumerate(chunks, start=1):
+            scores[chunk.chunk_id] += channel_weight / (k + rank)
+            if chunk.chunk_id not in merged:
+                merged[chunk.chunk_id] = RetrievedChunk(
+                    chunk_id=chunk.chunk_id,
+                    content=chunk.content,
+                    metadata=chunk.metadata,
+                )
+            merged[chunk.chunk_id].sources[channel] = rank
+
+    results = []
+    for chunk_id, score in sorted(scores.items(), key=lambda x: x[1], reverse=True)[:top_n]:
+        item = merged[chunk_id]
+        item.rrf_score = round(score, 6)
+        results.append(item)
+    return results</code></pre>
+<h3 id="cross-encoder-rerank"><a href="#cross-encoder-rerank" class="headerlink" title="Cross-Encoder 精排与动态截断"></a>Cross-Encoder 精排与动态截断</h3>
+<p>双路召回加 RRF 解决“捞得全”，在送进 LLM 前还需 <strong>Cross-Encoder Rerank</strong> 解决“排得准”。双塔 Embedding 编码查询与文档时互不可见，而 Cross-Encoder 将 <code>(query, chunk)</code> 拼接做全注意力交互，能分辨“提到关键词但属于例外情况”这类细微语义。</p>
+<p>典型漏斗配比是：<strong>BM25 Top-30 + Dense Top-30 -&gt; RRF 取 Top-20 -&gt; Cross-Encoder 精排截断到 Top-5</strong>。注意截断时配合最低分阈值动态收口，宁缺毋滥，不要为了凑满 5 条而把弱相关噪音塞给模型。</p>
+<h2 id="citation-grounding-and-abstention"><a href="#citation-grounding-and-abstention" class="headerlink" title="四、引用溯源与拒答机制：治好“一本正经胡说八道”"></a>四、引用溯源与拒答机制：治好“一本正经胡说八道”</h2>
+<p>就算正确片段送进了上下文，生成侧仍会出两类致命事故：知识库没写时靠预训练记忆<strong>越界脑补</strong>，或者把 A 文档的前提条件和 B 文档的数值缝成一句看似通顺的错话。</p>
+<h3 id="segment-level-citations"><a href="#segment-level-citations" class="headerlink" title="片段级强制引用与后端校验"></a>片段级强制引用与后端校验</h3>
+<p>把“有据可查”落成硬协议需要三步配合：输入侧为每条精排片段分配短编号（<code>[1]</code>、<code>[2]</code>）并附带标题、章节和更新时间，辅助模型处理新旧版本冲突；Prompt 中要求<strong>每条关键事实与数字后紧跟对应 <code>[n]</code> 标记</strong>，禁止输出无法挂靠编号的断言；后端在输出返回前端前做轻量集合校验，检查所有 <code>[n]</code> 是否在合法召回范围内，并将其映射为可展开核对原文的锚点卡片。让用户一眼能点开原文核验，比在 Prompt 里写十遍“严禁编造”管用得多。</p>
+<h3 id="abstention-gate"><a href="#abstention-gate" class="headerlink" title="前置分数门控与可控拒答"></a>前置分数门控与可控拒答</h3>
+<p>生产场景下，坦白“当前知识库未收录”远好过自信地输出错误政策。但仅靠 Prompt 叮嘱“不知道就拒答”并不稳定，模型依然存在迎合用户的倾向。更可靠的做法是<strong>前置硬门控 + 生成期软约束</strong>双保险：</p>
+<ul>
+<li><strong>精排低分短路拦截</strong>：观察 Cross-Encoder 最高分 <code>top1_score</code>，若低于离线标定的拒答阈值（例如归一化后 <code>&lt; 0.35</code>），直接短路返回拒答话术并引导补充条件或转人工，顺带省下一次大模型调用。</li>
+<li><strong>结构化部分拒答</strong>：对只覆盖部分子问题的场景，在 Prompt 中明确“已确认依据 + 未查到部分”的分离格式，允许模型只回答有证据支撑的那一半，防止为凑完整回答而自行脑补。</li>
+</ul>
+<h2 id="offline-eval-and-budget-control"><a href="#offline-eval-and-budget-control" class="headerlink" title="五、轻量离线评测集与延迟成本预算控制"></a>五、轻量离线评测集与延迟成本预算控制</h2>
+<p>没有评测集的 RAG 调优本质上是在盲调——今天为了修一个 Bad Case 改了切分长度，明天另外三十类精确查询悄悄退化，上线后只能靠用户投诉发现。</p>
+<h3 id="build-eval-set-from-bad-cases"><a href="#build-eval-set-from-bad-cases" class="headerlink" title="50 到 100 条真实 Bad Case，胜过空谈公开基准"></a>50 到 100 条真实 Bad Case，胜过空谈公开基准</h3>
+<p>别一开始就搭建重型评测平台或照搬公开学术基准。直接从线上日志、工单和内测踩坑里人工挑出 <strong>50 到 100 条真实样本</strong>，覆盖四类切片：精确标识查询（约 25%）、表格与多条件规则（约 25%）、口语化语义改写（约 30%），以及 <strong>15% 到 20% 的知识库无答案负样本</strong>（专门盯住拒答率，防止盲目提召回导致幻觉反弹）。</p>
+<p>每条样本只记 <code>query</code>、<code>expected_doc_ids</code>、<code>category</code> 和 <code>must_abstain</code>。检索侧完全不调用 LLM，几秒钟就能算出 <code>Recall@K</code>、<code>MRR@K</code>、分桶召回率与无答案拒答拦截率，直接接入 CI 当回归门禁：</p>
+<pre class="language-python"><code class="language-python">from collections import defaultdict
+from dataclasses import dataclass
+from typing import Callable
+
+
+@dataclass
+class EvalCase:
+    case_id: str
+    category: str               # exact_code / table / semantic / unanswerable
+    query: str
+    expected_doc_ids: set[str]  # 负样本为空集合
+    must_abstain: bool = False
+
+
+@dataclass
+class Hit:
+    doc_id: str
+    rerank_score: float
+
+
+def evaluate_retrieval(
+    cases: list[EvalCase],
+    search_fn: Callable[[str], list[Hit]],
+    k: int = 5,
+    abstain_threshold: float = 0.35,
+) -&gt; dict[str, float]:
+    """计算检索 Recall@K、MRR@K 与无答案拒答拦截率，并按问题类型分桶输出。"""
+    answerable = [c for c in cases if not c.must_abstain]
+    unanswerable = [c for c in cases if c.must_abstain]
+
+    hits_at_k = 0
+    mrr_sum = 0.0
+    category_stats: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+
+    for case in answerable:
+        top_hits = search_fn(case.query)[:k]
+        category_stats[case.category][1] += 1
+        first_rank = next(
+            (i for i, h in enumerate(top_hits, start=1) if h.doc_id in case.expected_doc_ids),
+            None,
+        )
+        if first_rank is not None:
+            hits_at_k += 1
+            mrr_sum += 1.0 / first_rank
+            category_stats[case.category][0] += 1
+
+    abstain_hits = 0
+    for case in unanswerable:
+        top_hits = search_fn(case.query)[:k]
+        top1_score = top_hits[0].rerank_score if top_hits else 0.0
+        if top1_score &lt; abstain_threshold:
+            abstain_hits += 1
+
+    report = {
+        f"recall@{k}": round(hits_at_k / max(len(answerable), 1), 4),
+        f"mrr@{k}": round(mrr_sum / max(len(answerable), 1), 4),
+        "abstain_hit_rate": round(abstain_hits / max(len(unanswerable), 1), 4),
+    }
+    for cat, (ok, total) in category_stats.items():
+        report[f"recall@{k}:{cat}"] = round(ok / max(total, 1), 4)
+    return report</code></pre>
+<p>待检索指标稳定后，再对生成结果抽样跑 <code>Faithfulness</code>（可用强模型做 LLM-as-a-Judge，每周人工抽检 15 到 20 条对齐裁判口径）。</p>
+<h3 id="latency-and-cost-budget"><a href="#latency-and-cost-budget" class="headerlink" title="生产链路的延迟与成本预算控制"></a>生产链路的延迟与成本预算控制</h3>
+<p>RAG 链路很容易因为每层都叠加花哨技巧（全量 Query 改写、HyDE、大模型精排、多轮反思）而把首字延迟（TTFT）拖垮到 5 秒以上。上线前应定死<strong>分阶段延迟预算</strong>（以交互式问答 TTFT 控制在 1.5 到 2.0 秒内为例）：BM25 与 Dense 并行召回 80 到 150 毫秒；RRF 融合 5 毫秒内；轻量 Cross-Encoder 仅排 Top-20 且单片截断 512 tokens，控制在 150 到 300 毫秒；留出 800 到 1,200 毫秒给 LLM 首字流式返回。</p>
+<p>守住成本和延迟的三条纪律同样简单直接：第一，<strong>查询改写改为低分或指代省略时按需触发</strong>，常规直白查询直连混合检索；第二，<strong>为注入上下文设硬 Token 上限</strong>（如 2,500 到 4,000 tokens）并启用 Prompt Caching 复用系统提示词；第三，<strong>把完整检索快照写进可观测日志</strong>（双路排名、精排分分布、是否拒答、阶段耗时）。线上每出现一次用户点踩，一分钟内就能复现归因并沉淀为评测集新用例——排查、修复与回归跑通闭环，生产环境的 RAG 才算真正站稳。</p>]]></content>
+      <categories>
+        <category>AI技术</category>
+        <category>架构</category>
+      </categories>
+      <tags>
+        <tag> AI </tag>
+        <tag> LLM </tag>
+        <tag> 架构设计 </tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>从零到上线：一个全栈 AI 应用的流式输出与前后端状态管理实践</title>
+    <url>/2026/12/22/fullstack-ai-streaming-state-management/</url>
+    <content><![CDATA[<p>调通大模型流式接口只需要十几行代码，但把流式 AI 应用真正送上生产环境，往往会在看似琐碎的工程细节里接连翻车：本地开发时逐字输出很顺滑，一上预发就卡顿十几秒再一次性吐出整段文本；回答超过两千字后页面掉帧、代码块闪烁，用户往上回看时滚动条还被反复拽回底部；更隐蔽的是，用户点下“停止生成”后界面静了下来，后端与上游模型却仍在悄悄吐字扣费。</p>
+
+<p>这些问题很难靠现成的聊天 UI 组件绕过去，它们横跨传输层、事件契约、浏览器渲染管线和服务端生命周期管理。下文结合一个支持多轮对话、工具调用与引用溯源的生产级 AI Web 应用，拆解从零到上线最核心的四道工程关卡，并给出一套可直接落地的验收标准。</p>
+
+<h2 id="transport-and-proxy-pitfalls"><a href="#transport-and-proxy-pitfalls" class="headerlink" title="一、传输层选型：为什么是 fetch + SSE，以及上线必踩的代理缓冲坑"></a>一、传输层选型：为什么是 fetch + SSE，以及上线必踩的代理缓冲坑</h2>
+
+<h3 id="why-fetch-sse"><a href="#why-fetch-sse" class="headerlink" title="1.1 为什么放弃 EventSource 和 WebSocket"></a>1.1 为什么放弃 EventSource 和 WebSocket</h3>
+
+<p>回到业务形态看，绝大多数文本问答与 Agent 工作流属于“单次重请求 + 单向增量响应”：前端需要提交多轮历史、检索条件、模型参数甚至附件 ID，随后持续接收服务端推送的增量事件。</p>
+
+<p>浏览器原生 <code>EventSource</code> 只支持 <code>GET</code> 且不能自定义 <code>Authorization</code> 请求头：上下文塞进 URL 很快撞上长度上限，把令牌放进查询参数又会直接泄露到 Nginx 访问日志里；同时它内置了激进的自动重连，后端因限流主动断连时极易触发重复提问。<code>WebSocket</code> 适合语音对讲、多人协同画布这类高频双向通信，但为普通问答引入长连接网关，意味着额外承担鉴权续期、粘性会话和企业代理拦截排查成本。相比之下，<code>fetch</code> + <code>ReadableStream</code> 承载 POST SSE 既能复用标准 JSON 请求体、鉴权头与 HTTP/2 多路复用（规避 HTTP/1.1 同域名六连接阻塞），又能绑定 <code>AbortController</code> 精确掌控取消与重试。</p>
+
+<div class="table-wrap"><table><thead><tr><th>传输方案</th><th>请求体与鉴权头</th><th>状态与中断控制</th><th>网关与运维成本</th><th>工程选型判断</th></tr></thead><tbody><tr><td><strong>fetch + ReadableStream（POST SSE）</strong></td><td>支持任意 JSON Body 与自定义 Header</td><td><code>AbortController</code> 精确取消，重连完全可控</td><td>HTTP/2 穿透友好，仅需关闭反代缓冲与流压缩</td><td>绝大多数文本问答与工具调用应用的首选</td></tr><tr><td><strong>原生 EventSource（GET SSE）</strong></td><td>仅支持 GET，无法携带自定义鉴权头</td><td>自动重连难以按业务码抑制，易重复计费</td><td>常被迫先 POST 建任务再 GET 订阅，链路变长</td><td>仅适合无敏感 Header 的只读通知流</td></tr><tr><td><strong>WebSocket</strong></td><td>握手阶段鉴权，消息体双向自由收发</td><td>需自建心跳、断线补偿与消息序号对齐</td><td>需维护粘性会话、独立连接监控与防火墙穿透</td><td>适合语音全双工与高频协作画布，问答场景偏重</td></tr><tr><td><strong>一次性 JSON / 短轮询</strong></td><td>标准 HTTP，接入最简单</td><td>取消难穿透上游，长推理易触发网关 504</td><td>几乎无额外代理配置成本</td><td>仅适合秒级短结果或后台异步批处理查询</td></tr></tbody></table></div>
+
+<h3 id="proxy-buffering-pitfalls"><a href="#proxy-buffering-pitfalls" class="headerlink" title="1.2 上线首日必踩的代理缓冲与压缩坑"></a>1.2 上线首日必踩的代理缓冲与压缩坑</h3>
+
+<p>“本地丝滑、上线变批量”九成源于中间层攒包，排查时应顺着网络链路逐层核对三处配置：</p>
+
+<ul><li><strong>Nginx 代理缓冲</strong>：Nginx 默认开启 <code>proxy_buffering on</code>，会攒满 4KB/8KB 缓冲区再刷给客户端。除了在代理配置中关闭 <code>proxy_buffering off;</code>、<code>proxy_cache off;</code> 并将 <code>proxy_read_timeout</code> 调至 180 秒以上，更稳妥的做法是在后端响应头固定带上 <code>X-Accel-Buffering: no</code>，防止基础设施更换反代模板时配置回退。</li><li><strong>压缩中间件劫持流</strong>：Express <code>compression</code> 或 CDN 默认的 gzip/brotli 压缩会为了凑齐压缩窗口而缓存字节，直接破坏逐字推送。流式接口务必返回 <code>Cache-Control: no-cache, no-transform</code>，并在压缩中间件里按 <code>text/event-stream</code> 做显式豁免。</li><li><strong>用 curl 分段定位</strong>：不要只看浏览器面板，直接用 <code>curl -N --no-buffer</code> 分别直连源站和公网域名，一分钟内即可分清究竟是上游模型慢、BFF 没及时 flush，还是反代与 CDN 攒了包。</li></ul>
+
+<h2 id="structured-event-protocol-and-fsm"><a href="#structured-event-protocol-and-fsm" class="headerlink" title="二、自定义事件协议与类型安全状态机：收口文本、工具与心跳"></a>二、自定义事件协议与类型安全状态机：收口文本、工具与心跳</h2>
+
+<h3 id="unified-event-contract"><a href="#unified-event-contract" class="headerlink" title="2.1 用 BFF 协议防腐层替代上游 SSE 裸透传"></a>2.1 用 BFF 协议防腐层替代上游 SSE 裸透传</h3>
+
+<p>原型阶段直接把 OpenAI 或 Anthropic 的原始流透传给前端看似省事，但只要产品接入 RAG 引用、多步工具调用或切换模型供应商，前端就会被迫兼容多套异构字段，状态逻辑迅速腐化。</p>
+
+<p>生产架构中，BFF 层应作为协议防腐层，对外统一输出带单调递增 <code>id</code>、事件名 <code>event</code> 和判别联合类型 <code>data</code> 的结构化 SSE 帧，将所有运行时信号收口为六类事件：<code>text_delta</code> 推送正文增量并以 <code>partIndex</code> 区分多段输出；<code>tool_start</code> / <code>tool_result</code> 用 <code>callId</code> 配对，驱动前端展示“正在检索订单接口”等中间态卡片；<code>citation</code> 单独下发来源标题与链接，不把脚注硬拼进正文；<code>error</code> 携带明确错误码与 <code>retryable</code> 标记，取代模糊断连；<code>done</code> 封装落库消息 ID 与结束原因。同时服务端每 15 秒发送一条 SSE 注释帧 <code>: ping\n\n</code>，既刷新负载均衡器空闲计时器，又不污染前端事件流。</p>
+
+<h3 id="fsm-and-typed-parser"><a href="#fsm-and-typed-parser" class="headerlink" title="2.2 有限状态机与抗分包解析器"></a>2.2 有限状态机与抗分包解析器</h3>
+
+<p>前端切忌用零散的 <code>isLoading</code>、<code>isSearching</code> 布尔值拼凑状态，否则极易出现状态互斥错乱，或切到会话 B 后会话 A 的残余分片串台写入。应将每次回合收敛为显式有限状态机：<code>idle</code> 进入 <code>streaming</code>，遇工具事件切到 <code>tool_running</code> 并在结果返回后切回 <code>streaming</code>，最终落入 <code>done</code>、<code>aborted</code> 或 <code>error</code>，所有更新按 <code>turnId</code> 校验归属。</p>
+
+<figure class="ed-diagram" role="img" aria-label="全栈 AI 流式输出与状态同步架构图：展示前端状态机（Idle、Streaming、Tool Running、Done/Aborted）与 BFF SSE 网关、上游 LLM 及工具层的数据流和 AbortController 取消信号穿透链路">
+  <svg viewBox="0 0 760 392" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:760px;height:auto;display:block;margin:0 auto;" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">
+    <defs>
+      <marker id="ed-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ed-text-muted, #76808a)"/>
+      </marker>
+      <marker id="ed-arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ed-accent, #234e70)"/>
+      </marker>
+    </defs>
+
+    <!-- Layer 1: Client State Machine -->
+    <rect x="16" y="16" width="728" height="140" rx="10" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border, #e5e3dc)" stroke-width="1.2"/>
+    <text x="32" y="38" font-size="12" font-weight="600" fill="var(--ed-text-muted, #76808a)">前端状态机（Client State Machine）</text>
+
+    <!-- Top arc: Streaming -> Done / Aborted -->
+    <path d="M 304 78 C 304 48, 664 48, 664 74" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#ed-arrow)"/>
+    <text x="496" y="46" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">done / abort / error</text>
+
+    <!-- State Node 1: Idle -->
+    <rect x="32" y="78" width="108" height="56" rx="8" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="86" y="102" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ed-text, #1f2328)">Idle</text>
+    <text x="86" y="121" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">等待用户输入</text>
+
+    <!-- Idle -> Streaming -->
+    <path d="M 140 106 L 188 106" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#ed-arrow)"/>
+    <text x="165" y="98" text-anchor="middle" font-size="10" fill="var(--ed-text-muted, #76808a)">POST</text>
+
+    <!-- State Node 2: Streaming -->
+    <rect x="192" y="78" width="148" height="56" rx="8" fill="var(--ed-accent-soft, rgba(35,78,112,0.08))" stroke="var(--ed-accent, #234e70)" stroke-width="1.5"/>
+    <text x="266" y="102" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ed-accent, #234e70)">Streaming</text>
+    <text x="266" y="121" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">rAF 合批 + 块级渲染</text>
+
+    <!-- Streaming <-> Tool Running -->
+    <path d="M 340 94 L 420 94" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#ed-arrow)"/>
+    <text x="382" y="86" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">tool_start</text>
+    <path d="M 420 118 L 344 118" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#ed-arrow)"/>
+    <text x="382" y="132" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">tool_result</text>
+
+    <!-- State Node 3: Tool Running -->
+    <rect x="424" y="78" width="146" height="56" rx="8" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="497" y="102" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ed-text, #1f2328)">Tool Running</text>
+    <text x="497" y="121" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">工具状态卡 / 心跳保活</text>
+
+    <!-- Tool Running -> Done / Aborted -->
+    <path d="M 570 106 L 612 106" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#ed-arrow)"/>
+    <text x="591" y="98" text-anchor="middle" font-size="10" fill="var(--ed-text-muted, #76808a)">abort</text>
+
+    <!-- State Node 4: Done / Aborted -->
+    <rect x="616" y="78" width="112" height="56" rx="8" fill="var(--ed-accent, #234e70)" stroke="var(--ed-accent, #234e70)" stroke-width="1.2"/>
+    <text x="672" y="102" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ed-surface, #ffffff)">Done / Aborted</text>
+    <text x="672" y="120" text-anchor="middle" font-size="10.5" fill="var(--ed-surface, #ffffff)" fill-opacity="0.9">终态落盘可复现</text>
+
+    <!-- Vertical Connectors: Client <-> BFF -->
+    <path d="M 86 134 L 86 222" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#ed-arrow)"/>
+    <text x="94" y="182" text-anchor="start" font-size="10.5" font-weight="500" fill="var(--ed-text-secondary, #57606a)">POST + Auth</text>
+    <text x="94" y="197" text-anchor="start" font-size="10" fill="var(--ed-text-muted, #76808a)">messages / context</text>
+
+    <path d="M 216 226 L 216 138" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.8" marker-end="url(#ed-arrow-accent)"/>
+    <text x="224" y="182" text-anchor="start" font-size="10.5" font-weight="600" fill="var(--ed-accent, #234e70)">SSE 事件流</text>
+    <text x="224" y="197" text-anchor="start" font-size="10" fill="var(--ed-text-muted, #76808a)">delta / tool / ping</text>
+
+    <!-- Cancel signal dashed flow: Client AbortController -> BFF req.signal -->
+    <path d="M 672 134 L 672 186 Q 672 194 664 194 L 372 194 Q 364 194 364 202 L 364 222" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ed-arrow-accent)"/>
+    <text x="518" y="184" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ed-accent, #234e70)">AbortController.abort() 触发 HTTP 断连取消</text>
+
+    <!-- Layer 2 Left: BFF / SSE Gateway -->
+    <rect x="16" y="226" width="380" height="126" rx="10" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="32" y="250" font-size="12.5" font-weight="600" fill="var(--ed-text, #1f2328)">BFF / SSE 网关（Node / Edge）</text>
+
+    <rect x="32" y="264" width="168" height="72" rx="6" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border, #e5e3dc)" stroke-width="1"/>
+    <text x="116" y="289" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text, #1f2328)">事件封装与心跳</text>
+    <text x="116" y="308" text-anchor="middle" font-size="10" fill="var(--ed-text-secondary, #57606a)">X-Accel-Buffering: no</text>
+    <text x="116" y="324" text-anchor="middle" font-size="10" fill="var(--ed-text-muted, #76808a)">id 序号 / : ping 保活</text>
+
+    <rect x="212" y="264" width="168" height="72" rx="6" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border, #e5e3dc)" stroke-width="1"/>
+    <text x="296" y="289" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text, #1f2328)">信号穿透与落库</text>
+    <text x="296" y="308" text-anchor="middle" font-size="10" fill="var(--ed-text-secondary, #57606a)">req.signal + TTFT 熔断</text>
+    <text x="296" y="324" text-anchor="middle" font-size="10" fill="var(--ed-text-muted, #76808a)">finally 独立持久化终态</text>
+
+    <!-- Horizontal Connectors: BFF <-> Upstream -->
+    <path d="M 396 260 L 476 260" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#ed-arrow)"/>
+    <text x="438" y="252" text-anchor="middle" font-size="10" fill="var(--ed-text-secondary, #57606a)">上游请求</text>
+
+    <path d="M 480 296 L 400 296" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.7" marker-end="url(#ed-arrow-accent)"/>
+    <text x="438" y="288" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ed-accent, #234e70)">流式分片</text>
+
+    <path d="M 396 332 L 476 332" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ed-arrow-accent)"/>
+    <text x="438" y="324" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ed-accent, #234e70)">signal 穿透</text>
+
+    <!-- Layer 2 Right: Upstream LLM & Tools -->
+    <rect x="480" y="226" width="264" height="126" rx="10" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="496" y="250" font-size="12.5" font-weight="600" fill="var(--ed-text, #1f2328)">上游推理与工具层（Upstream）</text>
+
+    <rect x="496" y="264" width="112" height="72" rx="6" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border, #e5e3dc)" stroke-width="1"/>
+    <text x="552" y="289" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text, #1f2328)">上游 LLM</text>
+    <text x="552" y="308" text-anchor="middle" font-size="10" fill="var(--ed-text-secondary, #57606a)">Token 流输出</text>
+    <text x="552" y="324" text-anchor="middle" font-size="10" fill="var(--ed-text-muted, #76808a)">取消即停止计费</text>
+
+    <rect x="618" y="264" width="110" height="72" rx="6" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border, #e5e3dc)" stroke-width="1"/>
+    <text x="673" y="289" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text, #1f2328)">工具与存储</text>
+    <text x="673" y="308" text-anchor="middle" font-size="10" fill="var(--ed-text-secondary, #57606a)">检索 / API 执行</text>
+    <text x="673" y="324" text-anchor="middle" font-size="10" fill="var(--ed-text-muted, #76808a)">消息终态落盘</text>
+
+    <!-- Legend -->
+    <line x1="118" y1="376" x2="146" y2="376" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.6"/>
+    <text x="154" y="380" font-size="10.5" fill="var(--ed-text-muted, #76808a)">请求与状态流转</text>
+
+    <line x1="256" y1="376" x2="284" y2="376" stroke="var(--ed-accent, #234e70)" stroke-width="1.8"/>
+    <text x="292" y="380" font-size="10.5" fill="var(--ed-text-muted, #76808a)">SSE 增量数据流</text>
+
+    <line x1="404" y1="376" x2="432" y2="376" stroke="var(--ed-accent, #234e70)" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <text x="440" y="380" font-size="10.5" fill="var(--ed-text-muted, #76808a)">AbortController -&gt; req.signal 取消穿透</text>
+  </svg>
+</figure>
+
+<p>消费 <code>ReadableStream</code> 时有两个高频细节必须兜底：第一，三字节中文 UTF-8 字符可能被 TCP 切在相邻两个 <code>Uint8Array</code> 中，调用 <code>TextDecoder.decode</code> 必须传 <code>{ stream: true }</code> 避免乱码；第二，事件帧可能跨 chunk 拆分或粘连，必须用缓冲区按 <code>\n\n</code> 严格切帧，并在流结束后刷出残余字节。下面是带 TTFT 与空闲超时监控的类型安全解析器：</p>
+
+<pre class="language-typescript"><code class="language-typescript">export type AgentStreamEvent =
+  | { type: 'text_delta'; partIndex: number; text: string }
+  | { type: 'tool_start'; callId: string; toolName: string; summary: string }
+  | { type: 'tool_result'; callId: string; ok: boolean; durationMs: number }
+  | { type: 'citation'; sourceId: string; title: string; url: string }
+  | { type: 'error'; code: string; message: string; retryable: boolean }
+  | { type: 'done'; messageId: string; finishReason: 'stop' | 'length' | 'aborted' };
+
+interface StreamOptions {
+  endpoint: string;
+  token: string;
+  body: Record&lt;string, unknown&gt;;
+  signal: AbortSignal;
+  ttftTimeoutMs?: number;
+  idleTimeoutMs?: number;
+  onEvent: (event: AgentStreamEvent, eventId?: string) =&gt; void;
+}
+
+export async function consumeAgentStream({
+  endpoint,
+  token,
+  body,
+  signal,
+  ttftTimeoutMs = 15_000,
+  idleTimeoutMs = 30_000,
+  onEvent,
+}: StreamOptions): Promise&lt;void&gt; {
+  const timeoutCtrl = new AbortController();
+  const mergedSignal = AbortSignal.any([signal, timeoutCtrl.signal]);
+
+  let timer = setTimeout(() =&gt; timeoutCtrl.abort(new Error('TTFT_TIMEOUT')), ttftTimeoutMs);
+  const resetIdleTimer = () =&gt; {
+    clearTimeout(timer);
+    timer = setTimeout(() =&gt; timeoutCtrl.abort(new Error('IDLE_TIMEOUT')), idleTimeoutMs);
+  };
+
+  let reader: ReadableStreamDefaultReader&lt;Uint8Array&gt; | undefined;
+
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(body),
+      signal: mergedSignal,
+    });
+
+    if (!response.ok || !response.body) {
+      throw new Error(`STREAM_HTTP_${response.status}`);
+    }
+
+    reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+
+    const dispatchFrame = (rawFrame: string) =&gt; {
+      let eventId: string | undefined;
+      const dataLines: string[] = [];
+
+      for (const line of rawFrame.split('\n')) {
+        if (!line || line.startsWith(':')) continue; // 忽略 : ping 心跳注释帧
+        if (line.startsWith('id:')) {
+          eventId = line.slice(3).trim();
+        } else if (line.startsWith('data:')) {
+          dataLines.push(line.slice(5).trimStart());
+        }
+      }
+
+      if (dataLines.length === 0) return;
+      onEvent(JSON.parse(dataLines.join('\n')) as AgentStreamEvent, eventId);
+    };
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      resetIdleTimer();
+      // stream: true 防止多字节 UTF-8 中文在分包边界被截断乱码
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+
+      let boundary = buffer.indexOf('\n\n');
+      while (boundary !== -1) {
+        dispatchFrame(buffer.slice(0, boundary));
+        buffer = buffer.slice(boundary + 2);
+        boundary = buffer.indexOf('\n\n');
+      }
+    }
+
+    buffer += decoder.decode().replace(/\r\n/g, '\n');
+    if (buffer.trim()) dispatchFrame(buffer);
+  } finally {
+    clearTimeout(timer);
+    reader?.releaseLock();
+  }
+}</code></pre>
+
+<h2 id="streaming-render-and-scroll-stability"><a href="#streaming-render-and-scroll-stability" class="headerlink" title="三、前端流式渲染防抖动：Markdown 切片与自动滚底博弈"></a>三、前端流式渲染防抖动：Markdown 切片与自动滚底博弈</h2>
+
+<h3 id="raf-batching-and-block-splitting"><a href="#raf-batching-and-block-splitting" class="headerlink" title="3.1 帧合批与按块切分 Markdown"></a>3.1 帧合批与按块切分 Markdown</h3>
+
+<p>高速推理引擎每秒可推送 80 到 150 个 token。若每个 <code>text_delta</code> 都直接触发 <code>setState</code> 并重解析整条数千字回复的 Markdown AST 与代码高亮，主线程很快掉帧，移动端甚至明显卡顿。</p>
+
+<p>实测有效的解法分两层。首先是<strong>帧级合批</strong>：收到 <code>text_delta</code> 后先写入可变队列，通过 <code>requestAnimationFrame</code> 在下一帧前合并刷新一次 React 状态，把每秒上百次重绘封顶在 60fps 以内。其次是<strong>块级切片冻结</strong>：把 Markdown 按顶层段落和围栏代码块切成数组，除末尾正在追加的“活跃块”外，前面所有已闭合的“稳定块”全部用 <code>React.memo</code> 缓存，让每一帧的实际解析量始终停留在最后几行。</p>
+
+<h3 id="unclosed-syntax-and-autoscroll"><a href="#unclosed-syntax-and-autoscroll" class="headerlink" title="3.2 未闭合语法修补与自动吸底的克制策略"></a>3.2 未闭合语法修补与自动吸底的克制策略</h3>
+
+<p>流式输出半途的 Markdown 天然不完整：代码块刚打出开头反引号还没闭合，或链接写到 <code>[文档](https://ex</code> 暂未结束。直接丢给解析器会让布局在普通文本和代码块之间反复横跳，引发剧烈高度抖动。在切片阶段对末尾活跃块做瞬态补齐，只修补渲染副本而不污染原始文本，即可彻底稳住排版：</p>
+
+<pre class="language-typescript"><code class="language-typescript">export interface MarkdownChunk {
+  key: string;
+  content: string;
+  stable: boolean;
+}
+
+export function splitStreamingMarkdown(raw: string): MarkdownChunk[] {
+  const lines = raw.split('\n');
+  const blocks: string[] = [];
+  let current: string[] = [];
+  let inFence = false;
+
+  for (const line of lines) {
+    if (/^\s*```/.test(line)) inFence = !inFence;
+    current.push(line);
+
+    if (!inFence &amp;&amp; line.trim() === '' &amp;&amp; current.length &gt; 1) {
+      blocks.push(current.join('\n'));
+      current = [];
+    }
+  }
+  if (current.length &gt; 0) blocks.push(current.join('\n'));
+
+  return blocks.map((content, idx) =&gt; {
+    const isLast = idx === blocks.length - 1;
+    const fixed = isLast &amp;&amp; inFence ? content + '\n```' : content;
+    return { key: `md-block-${idx}`, content: fixed, stable: !isLast };
+  });
+}</code></pre>
+
+<p>同样破坏体验的是“强行吸底”——用户刚想上滑回看前文代码，视口每隔几十毫秒就被拽回底端。正确做法是维护 <code>isPinnedToBottom</code> 状态锁：</p>
+
+<ul><li><strong>准确识别用户意图</strong>：监听 <code>wheel</code> 向上滚、移动端 <code>touchmove</code> 下滑，或在非程序滚动窗口期检测到距底超过 <code>48px</code> 时，立即解除吸底锁。</li><li><strong>解锁后交还视口控制权</strong>：解锁期间新分片到达不再改写 <code>scrollTop</code>，仅在输入框上方展示克制的“回到底部”悬浮按钮。</li><li><strong>自然恢复跟随</strong>：当用户手动滑回底部 <code>48px</code> 阈值内、点击悬浮按钮或发起下一轮提问时，再重新上锁。</li></ul>
+
+<h2 id="cancellation-timeout-and-persistence"><a href="#cancellation-timeout-and-persistence" class="headerlink" title="四、中断穿透、超时分级与部分结果落库"></a>四、中断穿透、超时分级与部分结果落库</h2>
+
+<h3 id="abort-propagation"><a href="#abort-propagation" class="headerlink" title="4.1 让 AbortController 真正穿透到上游模型"></a>4.1 让 AbortController 真正穿透到上游模型</h3>
+
+<p>不少应用点了“停止生成”后只是前端停掉渲染，后端既没监听连接关闭，也没取消上游请求，导致 BFF 继续拉完剩余上千个 token 并跑完外部工具调用，白烧费用且占满并发配额。完整的中断链路必须三段贯通：前端 <code>controller.abort()</code> 关闭连接，BFF 捕获 <code>req.signal</code>（传统 Express 路由则监听 <code>res.on('close')</code> 且判断 <code>!res.writableEnded</code>），再用 <code>AbortSignal.any</code> 合并超时信号后透传给上游模型 SDK 与工具执行器：</p>
+
+<pre class="language-typescript"><code class="language-typescript">// app/api/chat/stream/route.ts (Web Standard Fetch / Next.js Route Handler)
+const encoder = new TextEncoder();
+
+function formatSse(id: number, event: string, data: unknown): Uint8Array {
+  return encoder.encode(`id: ${id}\nevent: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+export async function POST(req: Request): Promise&lt;Response&gt; {
+  const { conversationId, messages } = await req.json();
+  const messageId = await db.messages.createPlaceholder({
+    conversationId,
+    role: 'assistant',
+    status: 'streaming',
+  });
+
+  const ttftCtrl = new AbortController();
+  const streamAbort = new AbortController();
+  const upstreamSignal = AbortSignal.any([req.signal, streamAbort.signal, ttftCtrl.signal]);
+
+  const stream = new ReadableStream&lt;Uint8Array&gt;({
+    async start(controller) {
+      let seq = 0;
+      let closed = false;
+      let accumulated = '';
+      let finishReason: 'stop' | 'aborted' | 'failed' = 'stop';
+
+      const isClientGone = () =&gt; req.signal.aborted || streamAbort.signal.aborted;
+      const safeEnqueue = (chunk: Uint8Array) =&gt; {
+        if (closed || isClientGone()) return;
+        try {
+          controller.enqueue(chunk);
+        } catch {
+          closed = true;
+        }
+      };
+
+      const ttftTimer = setTimeout(() =&gt; ttftCtrl.abort(new Error('UPSTREAM_TTFT')), 15_000);
+      const heartbeat = setInterval(() =&gt; {
+        safeEnqueue(encoder.encode(': ping\n\n'));
+      }, 15_000);
+
+      try {
+        const upstream = await openUpstreamModelStream({
+          messages,
+          signal: upstreamSignal,
+        });
+
+        for await (const chunk of upstream) {
+          clearTimeout(ttftTimer);
+          if (isClientGone()) {
+            finishReason = 'aborted';
+            break;
+          }
+          if (chunk.type === 'text_delta') accumulated += chunk.text;
+          safeEnqueue(formatSse(++seq, chunk.type, chunk));
+        }
+
+        if (!isClientGone()) {
+          safeEnqueue(
+            formatSse(++seq, 'done', { type: 'done', messageId, finishReason: 'stop' })
+          );
+        }
+      } catch {
+        if (isClientGone()) {
+          finishReason = 'aborted';
+        } else {
+          finishReason = 'failed';
+          const code = ttftCtrl.signal.aborted ? 'UPSTREAM_TTFT_TIMEOUT' : 'UPSTREAM_ERROR';
+          safeEnqueue(
+            formatSse(++seq, 'error', {
+              type: 'error',
+              code,
+              message: '上游模型响应异常，请稍后重试',
+              retryable: true,
+            })
+          );
+        }
+      } finally {
+        clearTimeout(ttftTimer);
+        clearInterval(heartbeat);
+
+        // 持久化使用独立超时信号，切忌复用已取消的 req.signal
+        await db.messages.finalize(
+          messageId,
+          {
+            content: accumulated,
+            status: finishReason === 'stop' ? 'completed' : finishReason,
+          },
+          { signal: AbortSignal.timeout(5_000) }
+        );
+
+        if (!closed) {
+          closed = true;
+          try {
+            controller.close();
+          } catch {
+            // 客户端已主动断开时忽略关闭异常
+          }
+        }
+      }
+    },
+    cancel() {
+      streamAbort.abort();
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      'X-Accel-Buffering': 'no',
+      Connection: 'keep-alive',
+    },
+  });
+}</code></pre>
+
+<p>上面 <code>finally</code> 里有一个极易踩中的坑：<strong>数据库落库绝对不能复用 <code>req.signal</code></strong>。用户主动中止时 <code>req.signal</code> 已经处于 aborted 状态，若直接传入 DB 客户端，落库写入会同步失败，刷新页面后已看到的一半内容随之蒸发。必须为持久化单独指定短超时信号（如 <code>AbortSignal.timeout(5_000)</code>）。</p>
+
+<h3 id="timeout-persistence-resume"><a href="#timeout-persistence-resume" class="headerlink" title="4.2 超时分级、部分落库与断线续传的工程边界"></a>4.2 超时分级、部分落库与断线续传的工程边界</h3>
+
+<p>流式接口切忌一刀切地设置 30 秒整请求超时。多步工具分析跑满 60 到 90 秒很正常，只要心跳与分片持续到达就不该误杀。应当拆分两档控制：<strong>首字超时（TTFT，建议 12–15 秒）</strong>专门拦截上游排队假死，超时即中止并切换备用模型或提示重试；<strong>流间空闲超时（Idle，建议 25–30 秒）</strong>兜底静默断连，由 15 秒一次的 <code>: ping</code> 心跳保活。</p>
+
+<p>数据落库推荐“流前预占位 + 终态落盘”：流开始前先写入 <code>status = 'streaming'</code> 的占位消息，结束或中断时在 <code>finally</code> 中更新正文并将状态收敛为 <code>completed</code>、<code>aborted</code> 或 <code>failed</code>。超过 30 秒的长任务可每 5 秒写一次内容快照，配合后台任务定期把因实例崩溃遗留的孤儿 <code>streaming</code> 记录修正为 <code>interrupted</code>。</p>
+
+<p>至于基于 <code>Last-Event-ID</code> 的弱网断线续传，本质上是复杂度权衡。真正支持断点接续，需要把推理任务从 HTTP 响应剥离到独立 Worker，并用 Redis Stream 短时缓存带序号事件（TTL 3–5 分钟）。对于常规问答，“部分结果落库 + 标注已中断 + 一键继续生成”远比维护一套可回放队列稳健；只有耗时数分钟的深度研究或长报告生成，才值得投入断点续传基础设施。</p>
+
+<h2 id="production-readiness-checklist"><a href="#production-readiness-checklist" class="headerlink" title="五、上线前的压测、可观测性与工程边界取舍"></a>五、上线前的压测、可观测性与工程边界取舍</h2>
+
+<p>核心代码完工后，上线前建议把以下四项检查固化为发布门禁与监控看板：</p>
+
+<ol><li><strong>全链路无缓冲实测</strong>：上线前用 <code>curl -N -i</code> 穿透正式域名、CDN、WAF 与 Nginx，确认响应头完整保留 <code>X-Accel-Buffering: no</code> 且未被 gzip 劫持，源站吐出首包后 100 毫秒内客户端即能看到输出。</li><li><strong>面向流式体验的核心指标</strong>：抛弃单一平均耗时，在看板拆分 <strong>TTFT P50/P95</strong>、<strong>Token 吞吐率（tokens/s）</strong>、<strong>取消穿透率</strong>（前端 abort 后上游 1 秒内停流的占比）以及<strong>非预期断流率</strong>（未收到 <code>done</code> 且非主动停止的占比）。</li><li><strong>长连接资源与连接池隔离</strong>：SSE 连接存活时长是普通接口的几十倍，压测需紧盯活跃流堆内存与文件描述符上限，严守“流前查、流中纯内存转发、流后短连接落盘”原则，绝不在流推送期间持有数据库连接或事务锁。</li><li><strong>发版优雅停机排水</strong>：滚动发布收到 <code>SIGTERM</code> 后先摘除新流量，为存量 SSE 流预留 15–30 秒排水窗口；窗口到期仍未结束时，由服务端主动下发 <code>code: 'SERVER_RESTARTING'</code> 的结构化 <code>error</code> 事件并将半截文本落库，再关闭流，避免粗暴断连留给用户一片空白。</li></ol>
+
+<p>把一个流式 AI 应用从原型打磨到生产可用，决定下限的往往不是炫目的交互动效，而是把每处边界条件收口为确定的状态转移：传输层不攒包、协议层不裸透传、渲染层不抢视口、中断层不漏算力。地基稳固之后，后续再叠加复杂工具编排与多模型路由，整个全栈架构依然可控。</p>]]></content>
+      <categories>
+        <category>全栈</category>
+        <category>AI</category>
+      </categories>
+      <tags>
+        <tag> 全栈开发 </tag>
+        <tag> 前端开发 </tag>
+        <tag> LLM </tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>现代前端构建与性能优化复盘：2026 年的工程化取舍</title>
+    <url>/2026/12/21/modern-frontend-build-performance-2026/</url>
+    <content><![CDATA[<p>今年年初，我在博客整理过两篇偏清单式的参考文档：<a href="/2026/01/21/frontend-engineering-webpack-vite/">Webpack 与 Vite 配置实战</a>和<a href="/2026/01/20/frontend-performance-optimization/">前端性能优化完全指南</a>。但把一整年生产迭代跑下来，真正拉开交付质量差距的，从来不是配置清单有多长，而是面对存量代码、有限人力与复杂网络环境时做出的工程化取舍。</p>
+<p>这篇复盘不再罗列插件用法，而是聚焦 2026 年最容易踩坑的五个现实判断：构建工具迁移值不值、拆包为什么会越拆越慢、Core Web Vitals 按什么顺序查、非业务资产如何拖垮首屏，以及缓存与 Service Worker 如何避免把用户锁死在旧版。</p>
+<h2 id="build-tool-roi"><a href="#build-tool-roi" class="headerlink" title="一、构建工具选型现实：Vite、Rolldown 与存量 Webpack 的迁移 ROI"></a>一、构建工具选型现实：Vite、Rolldown 与存量 Webpack 的迁移 ROI</h2>
+<h3 id="vite-rolldown-unification"><a href="#vite-rolldown-unification" class="headerlink" title="1.1 Vite 与 Rolldown 统一构建的真正价值"></a>1.1 Vite 与 Rolldown 统一构建的真正价值</h3>
+<p>Vite 过去几年最大的工程摩擦来自“双引擎”架构：开发期用 esbuild 做依赖预构建，生产期切回 Rollup 打包。项目模块数一旦过千，就会暴露两类问题：一是开发与生产在 CommonJS/ESM 互操作或插件钩子上存在细微行为漂移；二是 Rollup 生产打包重新成为 CI 瓶颈。</p>
+<p>2026 年 Vite 生态推进 Rolldown 统一管线，真正解决的并不是跑分好看，而是在延续 Rollup 插件生态的前提下，把开发预构建和生产打包收敛到同一套 Rust 模块图里。对于新建 SPA、文档站或中大型业务仓库，直接选 Vite 已是默认基线，无需再从零维护一套 Webpack 配置。</p>
+<h3 id="legacy-webpack-migration-roi"><a href="#legacy-webpack-migration-roi" class="headerlink" title="1.2 存量 Webpack 项目的迁移账怎么算"></a>1.2 存量 Webpack 项目的迁移账怎么算</h3>
+<p>存量系统切忌为了“技术栈够新”而迁移。是否立项，建议用投入产出比来卡关：</p>
+<ul>
+<li><strong>值得迁移</strong>：五人以上长期共维护的高频业务仓库，本地 HMR 超过 5 秒、CI 构建超过 8 分钟，且依赖栈标准（常规 React/Vue + TypeScript），无重度魔改 Webpack 内部 API 的私有插件。</li>
+<li><strong>不建议折腾</strong>：进入低频维护的内部后台；或深度耦合 Webpack 机制的老项目，如多应用 Module Federation 远程模块契约、大量自定义 Loader、以及充斥 <code>require.context</code> 与 CommonJS 循环引用的历史代码。强迁往往演变成三四周的兼容性排雷，线上体验却零收益。</li>
+</ul>
+<p>如果存量 Webpack 仓库的唯一痛点只是构建慢，先做低风险增量优化通常更划算：核查 CI 是否真正复用了 Webpack 5 持久化 <code>filesystem</code> 缓存，把 <code>babel-loader</code>/<code>ts-loader</code> 换为 <code>swc-loader</code> 并把类型检查移到独立进程；若既要提速又要保留既有 Webpack 插件生态，评估配置兼容度更高的 Rspack，往往比重写整套工程划算得多。</p>
+<h2 id="bundle-governance-chunking"><a href="#bundle-governance-chunking" class="headerlink" title="二、包体积治理与拆包误区：走出过度 manualChunks 的陷阱"></a>二、包体积治理与拆包误区：走出过度 manualChunks 的陷阱</h2>
+<h3 id="over-splitting-http2-trap"><a href="#over-splitting-http2-trap" class="headerlink" title="2.1 为什么过度 manualChunks 反而拖慢 HTTP/2 首屏"></a>2.1 为什么过度 manualChunks 反而拖慢 HTTP/2 首屏</h3>
+<p>早年流传一条经验：“把 <code>node_modules</code> 里每个包单独拆成 chunk，缓存命中率最高。”但在 HTTP/2 与移动弱网环境下，过度细粒度的 <code>manualChunks</code> 经常带来负优化：</p>
+<ol>
+<li><strong>破坏压缩字典效率</strong>：Brotli 与 Gzip 依赖文件内跨模块重复模式。把 120 KB 共享依赖硬拆成二十多个 4 至 8 KB 小文件，叠加 HTTP/2 帧头开销后，首屏总传输字节反而可能上涨 15% 至 25%。</li>
+<li><strong>制造请求瀑布与解析碎片</strong>：几十个小 chunk 在弱网高 RTT 下会争抢拥塞窗口，浏览器解析和执行静态导入链的调度开销也随之放大。</li>
+<li><strong>误把懒加载重依赖拉回首屏</strong>：粗暴按 <code>id.includes('node_modules')</code> 归类，常把仅在弹窗或图表页用到的重型库（如 ECharts、富文本或 PDF 渲染器）拽进首屏公共 <code>vendor</code>，甚至引发 <code>vendor</code> 与业务块之间的循环依赖告警。</li>
+</ol>
+<h3 id="dynamic-import-ci-budget"><a href="#dynamic-import-ci-budget" class="headerlink" title="2.2 动态导入、依赖审计与 CI 体积预算红线"></a>2.2 动态导入、依赖审计与 CI 体积预算红线</h3>
+<p>务实做法只有两步：按<strong>路由边界</strong>和<strong>低频交互边界</strong>（导出弹窗、编辑器、图表）坚持动态 <code>import()</code>；<code>manualChunks</code> 只抽离极少数高频共享且变动极少的框架核心，其余异步复用交给打包器默认依赖图切分。</p>
+<p>改拆包前先做依赖审计（排查多版本重复打包、全量图标库、带完整语言包的旧日期库），再把体积预算写进 CI 门禁，超出首屏 Gzip 红线直接阻断构建，而不是生成一份没人看的本地体积报告：</p>
+<pre class="language-typescript"><code class="language-typescript">// vite.config.ts
+import { gzipSync } from 'node:zlib';
+import { defineConfig, type Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
+
+interface BudgetOptions {
+  maxInitialJsKb: number;
+  maxInitialCssKb: number;
+}
+
+function bundleBudgetPlugin(options: BudgetOptions): Plugin {
+  return {
+    name: 'ci-bundle-budget',
+    apply: 'build',
+    generateBundle(_outputOptions, bundle) {
+      let initialJsBytes = 0;
+      let initialCssBytes = 0;
+      const visited = new Set&lt;string&gt;();
+
+      const walkChunk = (fileName: string) =&gt; {
+        if (visited.has(fileName)) return;
+        visited.add(fileName);
+        const item = bundle[fileName];
+        if (!item || item.type !== 'chunk') return;
+
+        initialJsBytes += gzipSync(Buffer.from(item.code)).byteLength;
+        // 仅沿静态 imports 统计首屏载荷，排除 dynamicImports 异步块
+        for (const dep of item.imports) {
+          walkChunk(dep);
+        }
+        for (const cssFile of item.viteMetadata?.importedCss ?? []) {
+          const cssAsset = bundle[cssFile];
+          if (cssAsset &amp;&amp; cssAsset.type === 'asset') {
+            initialCssBytes += gzipSync(Buffer.from(cssAsset.source)).byteLength;
+          }
+        }
+      };
+
+      for (const item of Object.values(bundle)) {
+        if (item.type === 'chunk' &amp;&amp; item.isEntry) {
+          walkChunk(item.fileName);
+        }
+      }
+
+      const jsKb = +(initialJsBytes / 1024).toFixed(1);
+      const cssKb = +(initialCssBytes / 1024).toFixed(1);
+      if (jsKb &gt; options.maxInitialJsKb || cssKb &gt; options.maxInitialCssKb) {
+        this.error(
+          `[Budget Exceeded] initial JS=${jsKb}KB (limit ${options.maxInitialJsKb}KB), ` +
+            `initial CSS=${cssKb}KB (limit ${options.maxInitialCssKb}KB)`
+        );
+      }
+    }
+  };
+}
+
+export default defineConfig({
+  plugins: [
+    react(),
+    bundleBudgetPlugin({ maxInitialJsKb: 180, maxInitialCssKb: 35 })
+  ],
+  build: {
+    rollupOptions: {
+      output: {
+        // 仅隔离极稳定的框架核心，异步重库交由动态 import 自动拆包
+        manualChunks(id) {
+          if (
+            id.includes('/node_modules/react/') ||
+            id.includes('/node_modules/react-dom/') ||
+            id.includes('/node_modules/react-router')
+          ) {
+            return 'framework-core';
+          }
+        }
+      }
+    }
+  }
+});</code></pre>
+<h2 id="cwv-lcp-inp-diagnosis"><a href="#cwv-lcp-inp-diagnosis" class="headerlink" title="三、Core Web Vitals 实战定位：LCP 与 INP 的排查顺序"></a>三、Core Web Vitals 实战定位：LCP 与 INP 的排查顺序</h2>
+<p>脱离发布链路谈单点优化很容易反复回退，工程上应把构建预算、边缘缓存、首屏渲染、线上监测与 CI 门禁串成闭环：</p>
+<figure class="ed-diagram" role="img" aria-label="前端交付与运行时关键路径闭环图：从构建与体积预算出发，经由 CDN 与缓存头策略、HTML 与关键 CSS，进入线上 LCP 与 INP 监测，再回流至 CI 回归门禁并反馈约束构建阶段">
+  <svg viewBox="0 0 720 286" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="var(--ed-font-sans, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif)" style="max-width:720px;height:auto;display:block;margin:0 auto;">
+    <defs>
+      <marker id="ed-arrow-perf" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ed-text-muted, #76808a)"/>
+      </marker>
+      <marker id="ed-arrow-perf-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ed-accent, #234e70)"/>
+      </marker>
+    </defs>
+    <text x="360" y="24" text-anchor="middle" font-size="12" font-weight="500" fill="var(--ed-text-muted, #76808a)">前端交付与运行时关键路径闭环</text>
+    <path d="M 220 83 L 258 83" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.6" marker-end="url(#ed-arrow-perf)"/>
+    <path d="M 458 83 L 496 83" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.6" marker-end="url(#ed-arrow-perf)"/>
+    <path d="M 598 122 L 598 178" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.6" marker-end="url(#ed-arrow-perf)"/>
+    <text x="586" y="155" text-anchor="end" font-size="11" fill="var(--ed-text-muted, #76808a)">线上真实访问</text>
+    <path d="M 420 221 L 304 221" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.6" marker-end="url(#ed-arrow-perf)"/>
+    <text x="362" y="211" text-anchor="middle" font-size="11" fill="var(--ed-text-muted, #76808a)">指标回传归因</text>
+    <path d="M 122 182 L 122 126" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ed-arrow-perf-accent)"/>
+    <text x="134" y="155" text-anchor="start" font-size="11" font-weight="500" fill="var(--ed-accent, #234e70)">预算超标阻断合入</text>
+    <rect x="24" y="44" width="196" height="78" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="122" y="64" text-anchor="middle" font-size="10.5" font-weight="600" letter-spacing="0.06em" fill="var(--ed-text-muted, #76808a)">01 · BUILD</text>
+    <text x="122" y="87" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ed-text, #1f2328)">构建与体积预算</text>
+    <text x="122" y="108" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #57606a)">拆包策略 · 依赖审计 · 体积红线</text>
+    <rect x="262" y="44" width="196" height="78" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="360" y="64" text-anchor="middle" font-size="10.5" font-weight="600" letter-spacing="0.06em" fill="var(--ed-text-muted, #76808a)">02 · DELIVERY</text>
+    <text x="360" y="87" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ed-text, #1f2328)">CDN 与缓存头策略</text>
+    <text x="360" y="108" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #57606a)">HTML 协商 · 哈希长缓存 · SW</text>
+    <rect x="500" y="44" width="196" height="78" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="598" y="64" text-anchor="middle" font-size="10.5" font-weight="600" letter-spacing="0.06em" fill="var(--ed-text-muted, #76808a)">03 · RENDER</text>
+    <text x="598" y="87" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ed-text, #1f2328)">HTML 与关键 CSS</text>
+    <text x="598" y="108" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #57606a)">LCP 预加载 · 字体与脚本隔离</text>
+    <rect x="420" y="182" width="276" height="78" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
+    <text x="558" y="202" text-anchor="middle" font-size="10.5" font-weight="600" letter-spacing="0.06em" fill="var(--ed-text-muted, #76808a)">04 · RUNTIME RUM</text>
+    <text x="558" y="225" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ed-text, #1f2328)">LCP / INP 线上监测</text>
+    <text x="558" y="246" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #57606a)">分端 P75 统计 · LoAF 长帧与交互归因</text>
+    <rect x="24" y="182" width="276" height="78" rx="8" fill="var(--ed-accent-soft, rgba(35,78,112,0.08))" stroke="var(--ed-accent, #234e70)" stroke-width="1.5"/>
+    <text x="162" y="202" text-anchor="middle" font-size="10.5" font-weight="600" letter-spacing="0.06em" fill="var(--ed-accent, #234e70)">05 · CI GATE</text>
+    <text x="162" y="225" text-anchor="middle" font-size="14.5" font-weight="600" fill="var(--ed-accent, #234e70)">CI 回归门禁</text>
+    <text x="162" y="246" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #57606a)">包体积预算 · Lighthouse 与基线对比</text>
+  </svg>
+</figure>
+<p>做 Core Web Vitals 治理切忌只看本机 Lighthouse 跑分，必须先看线上 RUM 分端、分路由的 P75 数据，再下钻到 DevTools 火焰图定位根因。</p>
+<h3 id="lcp-triage-order"><a href="#lcp-triage-order" class="headerlink" title="3.1 LCP 排查顺序：先砍发现延迟，再压缩图片字节"></a>3.1 LCP 排查顺序：先砍发现延迟，再压缩图片字节</h3>
+<p>LCP（目标 P75 不超过 2.5 秒）按因果链拆成四段：<strong>TTFB → 资源发现延迟 → 资源下载耗时 → 元素渲染延迟</strong>。</p>
+<p>实际排障中最常被忽略的是第二段<strong>资源发现延迟</strong>。很多团队花精力把头图从 90 KB 压到 60 KB，却没发现图片藏在 CSS <code>background-image</code> 里、等 JS 请求完接口才渲染，或被全局组件误加了 <code>loading="lazy"</code>。高回报做法是：确保 TTFB 稳定后，让首屏主图直出在初始 HTML 的 <code>&lt;img&gt;</code> 中，显式禁用懒加载并加上 <code>fetchpriority="high"</code> 与固定宽高（如走背景图则补齐 <code>&lt;link rel="preload" as="image" fetchpriority="high"&gt;</code>）；再用 AVIF/WebP 配合 <code>srcset</code> 做响应式裁切，最后排查 <code>&lt;head&gt;</code> 阻塞样式表与首屏水合脚本。</p>
+<h3 id="inp-long-task-breakdown"><a href="#inp-long-task-breakdown" class="headerlink" title="3.2 INP 排查顺序：拆解长任务与交互卡顿"></a>3.2 INP 排查顺序：拆解长任务与交互卡顿</h3>
+<p>INP（目标 P75 不超过 200 毫秒）衡量页面全生命周期内最慢交互的响应，覆盖<strong>输入延迟 + 事件处理耗时 + 渲染绘制耗时</strong>。</p>
+<p>排查时按三层剥离：输入延迟高，说明用户点击时主线程正被超过 50 ms 的长任务（水合风暴、三方脚本初始化）堵死；事件处理慢，通常是输入搜索或筛选时同步遍历大数组、深拷贝或密集格式化，应借助 <code>scheduler.yield()</code>（降级 <code>setTimeout</code>）分段让出主线程，并用框架并发能力降级非紧急列表更新；渲染绘制慢，则多见于超大 DOM 树重排或“写样式后立刻读几何属性”引发的强制同步布局，需用虚拟列表、<code>content-visibility: auto</code> 与读写分离收口。</p>
+<p>线上可用 <code>PerformanceObserver</code> 配合 Long Animation Frames API（LoAF）直接把慢交互与卡顿脚本回传到监控端：</p>
+<pre class="language-typescript"><code class="language-typescript">// src/telemetry/cwv-observer.ts
+interface MetricPayload {
+  metric: 'LCP' | 'INP' | 'LoAF';
+  value: number;
+  target?: string;
+  script?: string;
+  path: string;
+}
+
+const buffer: MetricPayload[] = [];
+
+export function initRuntimeTelemetry(endpoint: string): void {
+  if (typeof PerformanceObserver === 'undefined') return;
+  const path = window.location.pathname;
+
+  // 1. 记录 LCP 与对应元素，排查发现延迟
+  new PerformanceObserver((list) =&gt; {
+    const entry = list.getEntries().at(-1) as PerformanceEntry &amp; {
+      element?: Element;
+    };
+    if (!entry) return;
+    buffer.push({
+      metric: 'LCP',
+      value: Math.round(entry.startTime),
+      target: entry.element?.tagName.toLowerCase(),
+      path
+    });
+  }).observe({ type: 'largest-contentful-paint', buffered: true });
+
+  // 2. 捕获慢交互事件，定位 INP 峰值
+  new PerformanceObserver((list) =&gt; {
+    for (const raw of list.getEntries()) {
+      const entry = raw as PerformanceEventTiming;
+      if (entry.interactionId &amp;&amp; entry.duration &gt;= 120) {
+        buffer.push({
+          metric: 'INP',
+          value: Math.round(entry.duration),
+          target: entry.name,
+          path
+        });
+      }
+    }
+  }).observe({
+    type: 'event',
+    durationThreshold: 40,
+    buffered: true
+  } as PerformanceObserverInit);
+
+  // 3. 借助 LoAF 把长帧卡顿归因到脚本 URL
+  if (PerformanceObserver.supportedEntryTypes?.includes('long-animation-frame')) {
+    new PerformanceObserver((list) =&gt; {
+      for (const entry of list.getEntries() as Array&lt;
+        PerformanceEntry &amp; { scripts?: Array&lt;{ sourceURL?: string }&gt; }
+      &gt;) {
+        if (entry.duration &gt;= 100) {
+          buffer.push({
+            metric: 'LoAF',
+            value: Math.round(entry.duration),
+            script: entry.scripts?.[0]?.sourceURL || 'inline',
+            path
+          });
+        }
+      }
+    }).observe({ type: 'long-animation-frame', buffered: true });
+  }
+
+  document.addEventListener('visibilitychange', () =&gt; {
+    if (document.visibilityState === 'hidden' &amp;&amp; buffer.length &gt; 0) {
+      navigator.sendBeacon(endpoint, JSON.stringify(buffer.splice(0)));
+    }
+  });
+}
+
+// 拆解长计算时主动让出主线程
+export function yieldToMain(): Promise&lt;void&gt; {
+  const sched = (globalThis as { scheduler?: { yield?: () =&gt; Promise&lt;void&gt; } }).scheduler;
+  if (sched?.yield) return sched.yield();
+  return new Promise((resolve) =&gt; setTimeout(resolve, 0));
+}</code></pre>
+<h2 id="third-party-fonts-css-cost"><a href="#third-party-fonts-css-cost" class="headerlink" title="四、第三方脚本、字体与样式的隐形成本"></a>四、第三方脚本、字体与样式的隐形成本</h2>
+<h3 id="third-party-script-isolation"><a href="#third-party-script-isolation" class="headerlink" title="4.1 第三方脚本与预连接的克制管理"></a>4.1 第三方脚本与预连接的克制管理</h3>
+<p>统计 SDK、客服浮窗、A/B 实验和营销标签管理器完全绕过本地打包与 CI 预算，往往在首屏吃掉比业务代码更多的 CPU 与连接资源。底线做法是：非关键统计脚本一律 <code>async</code>/<code>defer</code> 或延后至首屏绘制后注入；客服、反馈等交互挂件改为点击或悬停时再加载；每季度清理一次过期营销脚本。同时 <code>&lt;link rel="preconnect"&gt;</code> 只留给最核心的两到三个源站，避免低优第三方域名在建连阶段抢占主链路带宽。</p>
+<h3 id="webfont-cjk-pitfalls"><a href="#webfont-cjk-pitfalls" class="headerlink" title="4.2 WebFont 闪烁与中文字体陷阱"></a>4.2 WebFont 闪烁与中文字体陷阱</h3>
+<p>英文字体容易带来 FOIT（加载期无字）或 FOUT（切换回流），而完整中文字体动辄数 MB，即使转为 WOFF2 在移动端依然会直接拖垮 LCP。2026 年最务实的取舍是：正文优先使用系统原生字体栈，零网络开销且渲染最锐利；仅对品牌标题或关键数字引入 <code>woff2</code> 子集化字体（静态抽字或 <code>unicode-range</code> 分片），搭配 <code>font-display: swap</code> 与 <code>size-adjust</code> 减轻跳动，对零抖动敏感的内容页则直接用 <code>font-display: optional</code>。</p>
+<h3 id="unused-css-asset-hygiene"><a href="#unused-css-asset-hygiene" class="headerlink" title="4.3 冗余样式与未清理资产的持续熵增"></a>4.3 冗余样式与未清理资产的持续熵增</h3>
+<p>CSS 属于渲染阻塞资源。多年迭代后，全量图标库样式、层层覆盖的历史主题补丁和已删组件遗留的静态资源会悄悄拖慢 CSSOM 构建。与其事后靠人工清扫，不如架构上用 CSS Modules 或按需扫描的原子化 CSS 让样式跟随组件消亡，图标改为按需内联 SVG，并定期用 Chrome DevTools Coverage 巡检首屏利用率低于 30% 的大样式表。</p>
+<h2 id="caching-sw-pitfalls"><a href="#caching-sw-pitfalls" class="headerlink" title="五、静态站与 SPA 缓存策略避坑：HTTP 头与 Service Worker 升级实战"></a>五、静态站与 SPA 缓存策略避坑：HTTP 头与 Service Worker 升级实战</h2>
+<h3 id="http-cache-golden-rule"><a href="#http-cache-golden-rule" class="headerlink" title="5.1 黄金组合与 SPA 发版 404 陷阱"></a>5.1 黄金组合与 SPA 发版 404 陷阱</h3>
+<p>缓存配置中最容易误读的是 <code>Cache-Control: no-cache</code>——它并非“禁止缓存”，而是“允许缓存，但每次复用前必须凭 <code>ETag</code>/<code>Last-Modified</code> 向源站协商验证”（命中返回轻量 <code>304</code>）；真正不缓存的是 <code>no-store</code>。</p>
+<p>静态站与 SPA 通用的分层契约非常明确：<strong>HTML 入口</strong>设 <code>Cache-Control: public, max-age=0, must-revalidate</code>（或 <code>no-cache</code>）；<strong>带内容哈希的 JS/CSS/图片</strong>设 <code>public, max-age=31536000, immutable</code>；<strong>无哈希文件</strong>（<code>sw.js</code>、<code>manifest.json</code>、固定命名的覆盖 CSS）严禁长缓存，<code>sw.js</code> 必须保持 <code>no-cache</code> 以确保更新被浏览器及时感知。</p>
+<p>SPA 发版还要防“旧标签页懒加载 404”：上线覆盖旧产物后，停留在旧页的用户点击路由会请求已删除的旧 chunk；若网关还把 404 回退成了 <code>index.html</code>，浏览器就会直接抛出模块 MIME 错误。稳妥解法是两端配合：CDN/对象存储保留最近数个版本的历史哈希产物（如 14 天），前端监听 <code>vite:preloadError</code> 并在 <code>sessionStorage</code> 护栏保护下执行一次受控刷新。</p>
+<h3 id="sw-upgrade-failure-modes"><a href="#sw-upgrade-failure-modes" class="headerlink" title="5.2 Service Worker 版本升级与离线兜底的翻车点"></a>5.2 Service Worker 版本升级与离线兜底的翻车点</h3>
+<p>如果站点并不需要强离线体验，其实不必强上 Service Worker；写得粗糙的 SW 反而容易把用户锁死在旧版。高频翻车点集中在四处：</p>
+<ol>
+<li><strong>注释写网络优先，实现写成缓存优先</strong>：把 HTML 导航放进 <code>cached || fetchPromise</code>（Stale-While-Revalidate），发版后用户首次打开永远看到旧页面。页面导航（<code>request.mode === 'navigate'</code>）必须严格采用 <strong>Network-First</strong>，失败时再回退缓存和 <code>/offline.html</code>。</li>
+<li><strong>激活阶段漏清运行期缓存</strong>：<code>activate</code> 里只删主缓存前缀，却放任未带版本号的 <code>image-cache</code>、<code>cdn-cache</code> 永久驻留，导致无哈希资源长期不更新。所有缓存名都应绑定统一 <code>CACHE_VERSION</code> 前缀并按白名单回收。</li>
+<li><strong><code>skipWaiting()</code> + <code>clients.claim()</code> 粗暴接管 SPA</strong>：纯静态内容站立即接管问题不大，但多 chunk SPA 若瞬间删光旧缓存，可能让旧标签页异步路由直接白屏，应配合历史产物保留或温和提示刷新。</li>
+<li><strong>SW 语法错误制造“僵尸旧版”</strong>：一旦改动引入语法错误，新 <code>sw.js</code> 解析失败会被静默抛弃，旧 SW 继续无限期服务过期缓存。CI 务必执行 <code>node --check sw.js</code>，并预留清空全部 <code>caches</code> 且 <code>unregister()</code> 的紧急降级脚本。</li>
+</ol>
+<p>下面是一份职责清晰的静态站 SW 升级与导航兜底示例：</p>
+<pre class="language-javascript"><code class="language-javascript">// sw.js —— 统一版本白名单 + 导航网络优先 + 离线兜底
+const CACHE_VERSION = 'v2.0.0';
+const STATIC_CACHE = `site-static-${CACHE_VERSION}`;
+const RUNTIME_CACHE = `site-runtime-${CACHE_VERSION}`;
+const VALID_CACHES = new Set([STATIC_CACHE, RUNTIME_CACHE]);
+const PRECACHE_URLS = ['/offline.html', '/manifest.json'];
+
+self.addEventListener('install', (event) =&gt; {
+  event.waitUntil(
+    caches.open(STATIC_CACHE).then((cache) =&gt;
+      cache.addAll(PRECACHE_URLS.map((u) =&gt; new Request(u, { cache: 'reload' })))
+    )
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) =&gt; {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =&gt;
+        Promise.all(
+          keys.map((key) =&gt; (!VALID_CACHES.has(key) ? caches.delete(key) : null))
+        )
+      )
+      .then(() =&gt; self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) =&gt; {
+  const { request } = event;
+  if (request.method !== 'GET' || !request.url.startsWith('http')) return;
+
+  // 页面导航严格走网络优先，避免发版后命中旧 HTML
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((res) =&gt; {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(RUNTIME_CACHE).then((c) =&gt; c.put(request, copy));
+          }
+          return res;
+        })
+        .catch(async () =&gt; {
+          const cached = await caches.match(request);
+          return cached || caches.match('/offline.html');
+        })
+    );
+  }
+});</code></pre>
+<h3 id="performance-roi-priority-matrix"><a href="#performance-roi-priority-matrix" class="headerlink" title="5.3 性能瓶颈与高 ROI 治理优先级"></a>5.3 性能瓶颈与高 ROI 治理优先级</h3>
+<p>人力有限时，可按以下矩阵决定先修什么、避开哪些低回报动作：</p>
+<div class="table-wrap"><table><thead><tr><th>典型性能瓶颈</th><th>优先定位手段</th><th>高 ROI 工程解法</th><th>常见误区与取舍</th></tr></thead><tbody><tr><td>存量构建与 HMR 缓慢</td><td>分析 CI 耗时分布与 Loader 占比</td><td>开启持久化缓存、换 <code>swc-loader</code>；高频大团队再迁 Vite 或 Rspack</td><td>低频仓库盲目推翻迁移，回收期过长</td></tr><tr><td>首屏 JS 膨胀、瀑布过深</td><td>Bundle 可视化 + Network 瀑布图</td><td>路由与低频交互动态 <code>import()</code>；CI 卡死首屏 Gzip 红线</td><td>过度细碎 <code>manualChunks</code>，反损压缩率</td></tr><tr><td>首屏 LCP 长期高于 2.5 秒</td><td>拆解 TTFB、发现、下载、渲染四段</td><td>主图直出 <code>&lt;img&gt;</code> 加 <code>fetchpriority="high"</code>、AVIF/WebP 裁切</td><td>只压字节却漏查 <code>loading="lazy"</code> 或 JS 晚发现</td></tr><tr><td>交互卡顿、INP 超 200 毫秒</td><td>线上 RUM 分端 P75 + LoAF 脚本归因</td><td><code>scheduler.yield()</code> 拆长任务、非紧急更新降级、虚拟列表</td><td>迷信高配电脑 Lighthouse 满分，忽视中低端机</td></tr><tr><td>三方脚本与字体拖累首屏</td><td>DevTools Coverage + 第三方耗时归因</td><td>非关键脚本延后或交互加载；正文用系统字体，标题子集 WOFF2</td><td>全量引入数 MB 中文字体或滥用低优 <code>preconnect</code></td></tr><tr><td>发版卡旧版或懒加载 404</td><td>查响应头 <code>Cache-Control</code> 与 SW 状态</td><td>HTML 协商缓存 + 哈希产物 <code>immutable</code>；导航 Network-First</td><td>把 <code>no-cache</code> 当不缓存；缺语法校验酿成僵尸 SW</td></tr></tbody></table></div>
+<p>2026 年的构建工具底层越来越快，但前端工程的复杂度并未消失，只是转移到了依赖克制、关键路径管理和线上基线守护上。把体积预算门禁、RUM 分端归因和干净的缓存发布契约这三件事立稳，大部分性能事故在代码合入前就已经被挡在门外。</p>]]></content>
+      <categories>
+        <category>前端</category>
+        <category>性能优化</category>
+      </categories>
+      <tags>
+        <tag> 前端开发 </tag>
+        <tag> 工程化 </tag>
+        <tag> 性能优化 </tag>
+      </tags>
+  </entry>
+  <entry>
     <title>2026年主流AI智能体与知识管理框架对比表</title>
     <url>/2026/01/23/2026-ai-agent-km-framework-comparison/</url>
     <content><![CDATA[<h2 id="引言"><a href="#引言" class="headerlink" title="引言"></a>引言</h2><p>随着AI技术的快速发展，2026年的AI智能体与知识管理框架呈现出多元化、专业化的趋势。本文将当前主流的10个框架进行对比分析，帮助开发者和技术决策者快速了解各框架的核心特点。</p>
