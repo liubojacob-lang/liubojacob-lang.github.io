@@ -6,11 +6,11 @@
   <link href="https://liubojacob-lang.github.io/atom.xml" rel="self"/>
   
   <link href="https://liubojacob-lang.github.io/"/>
-  <updated>2026-12-25T10:00:00.000Z</updated>
+  <updated>2026-12-26T12:00:00.000Z</updated>
   <id>https://liubojacob-lang.github.io/</id>
   
   <author>
-    <name>FullStack Developer</name>
+    <name>FullStack AI</name>
     
   </author>
   
@@ -226,10 +226,11 @@ echo "[verify] 全部检查通过。"</code></pre>
 <p>第二，<strong>好架构对人友好，对 Agent 同样友好</strong>。职责单一、类型严格、十秒内给出测试反馈的仓库，接入 Agent 后事半功倍；隐式状态横飞、缺少测试护栏的泥潭仓库，AI 进去一样寸步难行。</p>
 <p>第三，<strong>保留随时关掉对话框、手写三十行代码的定力</strong>。工具替我们扛走重复与摩擦，但判断什么是正确的问题、守住系统长期可维护性的责任，依然稳稳落在工程师自己肩上。</p>]]></content>
     <summary type="html">回顾 2026 年在生产项目中重度使用 AI 编程 Agent 的真实体感：从行内补全迈向任务级代理的效率曲线，如何用会话拆分对抗上下文退化，借助 AGENTS.md、项目 Skills 与自动化验证划定边界，应对 Code Review 成本转移，并附一份可直接落地的任务委派决策表。</summary>
-    <category term="AI技术" scheme="https://liubojacob-lang.github.io/categories/AI%E6%8A%80%E6%9C%AF/"/>
-    <category term="AI" scheme="https://liubojacob-lang.github.io/tags/AI/"/>
+  
+    <category term="AI研发工作流" scheme="https://liubojacob-lang.github.io/categories/AI%E7%A0%94%E5%8F%91%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
+    <category term="AI编程工作流" scheme="https://liubojacob-lang.github.io/tags/AI%E7%BC%96%E7%A8%8B%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
     <category term="AI Agent" scheme="https://liubojacob-lang.github.io/tags/AI-Agent/"/>
-    <category term="开发工具" scheme="https://liubojacob-lang.github.io/tags/%E5%BC%80%E5%8F%91%E5%B7%A5%E5%85%B7/"/>
+    <category term="工程化" scheme="https://liubojacob-lang.github.io/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
   </entry>
 
   <entry>
@@ -735,10 +736,10 @@ export function withProductionGuards&lt;TArgs extends { idempotency_key?: string
 
 <p>归根结底，写生产级 MCP Server 是把“给人看的接口文档”升级为“给模型用的可执行契约”：把粒度收拢到业务意图，把安全锁死在 Schema、鉴权和幂等里，再用干净的日志与指标闭环迭代，后端工具才能稳定承接真实业务流量。</p>]]></content>
     <summary type="html">面向生产环境的 MCP Server 后端工具接口设计指南，基于 Node.js 与 TypeScript 拆解为何不能把 REST API 1:1 包装为 MCP Tool，涵盖 Zod Schema 防跑偏约束、分页截断、可恢复错误指令、租户鉴权与幂等限流，以及 stdio 日志隔离与可观测性实践。</summary>
-    <category term="后端" scheme="https://liubojacob-lang.github.io/categories/%E5%90%8E%E7%AB%AF/"/>
-    <category term="AI" scheme="https://liubojacob-lang.github.io/categories/%E5%90%8E%E7%AB%AF/AI/"/>
+  
+    <category term="AI应用工程" scheme="https://liubojacob-lang.github.io/categories/AI%E5%BA%94%E7%94%A8%E5%B7%A5%E7%A8%8B/"/>
+    <category term="MCP协议" scheme="https://liubojacob-lang.github.io/tags/MCP%E5%8D%8F%E8%AE%AE/"/>
     <category term="AI Agent" scheme="https://liubojacob-lang.github.io/tags/AI-Agent/"/>
-    <category term="工程化" scheme="https://liubojacob-lang.github.io/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
     <category term="TypeScript" scheme="https://liubojacob-lang.github.io/tags/TypeScript/"/>
   </entry>
 
@@ -985,9 +986,9 @@ def evaluate_retrieval(
 <p>RAG 链路很容易因为每层都叠加花哨技巧（全量 Query 改写、HyDE、大模型精排、多轮反思）而把首字延迟（TTFT）拖垮到 5 秒以上。上线前应定死<strong>分阶段延迟预算</strong>（以交互式问答 TTFT 控制在 1.5 到 2.0 秒内为例）：BM25 与 Dense 并行召回 80 到 150 毫秒；RRF 融合 5 毫秒内；轻量 Cross-Encoder 仅排 Top-20 且单片截断 512 tokens，控制在 150 到 300 毫秒；留出 800 到 1,200 毫秒给 LLM 首字流式返回。</p>
 <p>守住成本和延迟的三条纪律同样简单直接：第一，<strong>查询改写改为低分或指代省略时按需触发</strong>，常规直白查询直连混合检索；第二，<strong>为注入上下文设硬 Token 上限</strong>（如 2,500 到 4,000 tokens）并启用 Prompt Caching 复用系统提示词；第三，<strong>把完整检索快照写进可观测日志</strong>（双路排名、精排分分布、是否拒答、阶段耗时）。线上每出现一次用户点踩，一分钟内就能复现归因并沉淀为评测集新用例——排查、修复与回归跑通闭环，生产环境的 RAG 才算真正站稳。</p>]]></content>
     <summary type="html">为什么 Demo 阶段表现不错的 RAG 上线后频频翻车？本文从工程排查视角拆解生产级 RAG 的核心失分点，通过 Recall@K 与 Faithfulness 分离检索和生成故障，覆盖结构化切分、混合检索与精排、引用溯源拒答机制，以及轻量离线评测集与延迟成本控制。</summary>
-    <category term="AI技术" scheme="https://liubojacob-lang.github.io/categories/AI%E6%8A%80%E6%9C%AF/"/>
-    <category term="架构" scheme="https://liubojacob-lang.github.io/categories/AI%E6%8A%80%E6%9C%AF/%E6%9E%B6%E6%9E%84/"/>
-    <category term="AI" scheme="https://liubojacob-lang.github.io/tags/AI/"/>
+  
+    <category term="AI应用工程" scheme="https://liubojacob-lang.github.io/categories/AI%E5%BA%94%E7%94%A8%E5%B7%A5%E7%A8%8B/"/>
+    <category term="RAG与评测" scheme="https://liubojacob-lang.github.io/tags/RAG%E4%B8%8E%E8%AF%84%E6%B5%8B/"/>
     <category term="LLM" scheme="https://liubojacob-lang.github.io/tags/LLM/"/>
     <category term="架构设计" scheme="https://liubojacob-lang.github.io/tags/%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/"/>
   </entry>
@@ -1433,10 +1434,10 @@ export async function POST(req: Request): Promise&lt;Response&gt; {
 
 <p>把一个流式 AI 应用从原型打磨到生产可用，决定下限的往往不是炫目的交互动效，而是把每处边界条件收口为确定的状态转移：传输层不攒包、协议层不裸透传、渲染层不抢视口、中断层不漏算力。地基稳固之后，后续再叠加复杂工具编排与多模型路由，整个全栈架构依然可控。</p>]]></content>
     <summary type="html">生产级全栈 AI 流式应用工程实践：拆解 fetch + ReadableStream 选型与 Nginx 代理缓冲排障，设计结构化 SSE 事件协议与类型安全状态机，解决 Markdown 分块防抖与吸底滚动博弈，并落地 AbortController 取消穿透、TTFT 超时分级与部分结果落库。</summary>
-    <category term="全栈" scheme="https://liubojacob-lang.github.io/categories/%E5%85%A8%E6%A0%88/"/>
-    <category term="AI" scheme="https://liubojacob-lang.github.io/categories/%E5%85%A8%E6%A0%88/AI/"/>
-    <category term="全栈开发" scheme="https://liubojacob-lang.github.io/tags/%E5%85%A8%E6%A0%88%E5%BC%80%E5%8F%91/"/>
-    <category term="前端开发" scheme="https://liubojacob-lang.github.io/tags/%E5%89%8D%E7%AB%AF%E5%BC%80%E5%8F%91/"/>
+  
+    <category term="AI应用工程" scheme="https://liubojacob-lang.github.io/categories/AI%E5%BA%94%E7%94%A8%E5%B7%A5%E7%A8%8B/"/>
+    <category term="流式交互" scheme="https://liubojacob-lang.github.io/tags/%E6%B5%81%E5%BC%8F%E4%BA%A4%E4%BA%92/"/>
+    <category term="TypeScript" scheme="https://liubojacob-lang.github.io/tags/TypeScript/"/>
     <category term="LLM" scheme="https://liubojacob-lang.github.io/tags/LLM/"/>
   </entry>
 
@@ -1755,11 +1756,11 @@ self.addEventListener('fetch', (event) =&gt; {
 <div class="table-wrap"><table><thead><tr><th>典型性能瓶颈</th><th>优先定位手段</th><th>高 ROI 工程解法</th><th>常见误区与取舍</th></tr></thead><tbody><tr><td>存量构建与 HMR 缓慢</td><td>分析 CI 耗时分布与 Loader 占比</td><td>开启持久化缓存、换 <code>swc-loader</code>；高频大团队再迁 Vite 或 Rspack</td><td>低频仓库盲目推翻迁移，回收期过长</td></tr><tr><td>首屏 JS 膨胀、瀑布过深</td><td>Bundle 可视化 + Network 瀑布图</td><td>路由与低频交互动态 <code>import()</code>；CI 卡死首屏 Gzip 红线</td><td>过度细碎 <code>manualChunks</code>，反损压缩率</td></tr><tr><td>首屏 LCP 长期高于 2.5 秒</td><td>拆解 TTFB、发现、下载、渲染四段</td><td>主图直出 <code>&lt;img&gt;</code> 加 <code>fetchpriority="high"</code>、AVIF/WebP 裁切</td><td>只压字节却漏查 <code>loading="lazy"</code> 或 JS 晚发现</td></tr><tr><td>交互卡顿、INP 超 200 毫秒</td><td>线上 RUM 分端 P75 + LoAF 脚本归因</td><td><code>scheduler.yield()</code> 拆长任务、非紧急更新降级、虚拟列表</td><td>迷信高配电脑 Lighthouse 满分，忽视中低端机</td></tr><tr><td>三方脚本与字体拖累首屏</td><td>DevTools Coverage + 第三方耗时归因</td><td>非关键脚本延后或交互加载；正文用系统字体，标题子集 WOFF2</td><td>全量引入数 MB 中文字体或滥用低优 <code>preconnect</code></td></tr><tr><td>发版卡旧版或懒加载 404</td><td>查响应头 <code>Cache-Control</code> 与 SW 状态</td><td>HTML 协商缓存 + 哈希产物 <code>immutable</code>；导航 Network-First</td><td>把 <code>no-cache</code> 当不缓存；缺语法校验酿成僵尸 SW</td></tr></tbody></table></div>
 <p>2026 年的构建工具底层越来越快，但前端工程的复杂度并未消失，只是转移到了依赖克制、关键路径管理和线上基线守护上。把体积预算门禁、RUM 分端归因和干净的缓存发布契约这三件事立稳，大部分性能事故在代码合入前就已经被挡在门外。</p>]]></content>
     <summary type="html">复盘 2026 年前端构建与性能优化的工程化取舍：评估 Vite（含 Rolldown 统一构建趋势）与存量 Webpack 迁移 ROI，拆解过度 manualChunks 陷阱、LCP 与 INP 线上排查顺序、第三方脚本与字体隐形成本，以及 HTTP 缓存与 Service Worker 升级避坑实践。</summary>
-    <category term="前端" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/"/>
-    <category term="性能优化" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96/"/>
-    <category term="前端开发" scheme="https://liubojacob-lang.github.io/tags/%E5%89%8D%E7%AB%AF%E5%BC%80%E5%8F%91/"/>
+  
+    <category term="Web工程底座" scheme="https://liubojacob-lang.github.io/categories/Web%E5%B7%A5%E7%A8%8B%E5%BA%95%E5%BA%A7/"/>
     <category term="工程化" scheme="https://liubojacob-lang.github.io/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
     <category term="性能优化" scheme="https://liubojacob-lang.github.io/tags/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96/"/>
+    <category term="TypeScript" scheme="https://liubojacob-lang.github.io/tags/TypeScript/"/>
   </entry>
   
   <entry>
@@ -1773,24 +1774,10 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">深入探讨AI智能体协同如何重构软件开发范式，解析ChatDev、MetaGPT、CodeAgents等前沿框架，从虚拟组织架构、法典化提示词、分层通信协议到人机协同，全面解读多智能体系统的技术革命。</summary>
-    
-    
-    
-    <category term="AI技术" scheme="https://liubojacob-lang.github.io/categories/AI%E6%8A%80%E6%9C%AF/"/>
-    
-    <category term="全栈" scheme="https://liubojacob-lang.github.io/categories/AI%E6%8A%80%E6%9C%AF/%E5%85%A8%E6%A0%88/"/>
-    
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/tags/AI/"/>
-    
-    <category term="多智能体系统" scheme="https://liubojacob-lang.github.io/tags/%E5%A4%9A%E6%99%BA%E8%83%BD%E4%BD%93%E7%B3%BB%E7%BB%9F/"/>
-    
-    <category term="软件工程" scheme="https://liubojacob-lang.github.io/tags/%E8%BD%AF%E4%BB%B6%E5%B7%A5%E7%A8%8B/"/>
-    
+  
+    <category term="AI应用工程" scheme="https://liubojacob-lang.github.io/categories/AI%E5%BA%94%E7%94%A8%E5%B7%A5%E7%A8%8B/"/>
+    <category term="AI Agent" scheme="https://liubojacob-lang.github.io/tags/AI-Agent/"/>
     <category term="架构设计" scheme="https://liubojacob-lang.github.io/tags/%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/"/>
-    
-    <category term="自动化" scheme="https://liubojacob-lang.github.io/tags/%E8%87%AA%E5%8A%A8%E5%8C%96/"/>
-    
   </entry>
   
   <entry>
@@ -1804,24 +1791,8 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">深入探讨2026年多智能体协作技术演进，解析ChatDev、MetaGPT、CodeAgents等前沿框架，从虚拟组织架构、推理效率革新、通信协议到人机协同，全面解读AI集体智能的技术革命。</summary>
-    
-    
-    
-    <category term="AI技术" scheme="https://liubojacob-lang.github.io/categories/AI%E6%8A%80%E6%9C%AF/"/>
-    
-    <category term="架构" scheme="https://liubojacob-lang.github.io/categories/AI%E6%8A%80%E6%9C%AF/%E6%9E%B6%E6%9E%84/"/>
-    
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/tags/AI/"/>
-    
-    <category term="技术演进" scheme="https://liubojacob-lang.github.io/tags/%E6%8A%80%E6%9C%AF%E6%BC%94%E8%BF%9B/"/>
-    
-    <category term="多智能体系统" scheme="https://liubojacob-lang.github.io/tags/%E5%A4%9A%E6%99%BA%E8%83%BD%E4%BD%93%E7%B3%BB%E7%BB%9F/"/>
-    
-    <category term="架构设计" scheme="https://liubojacob-lang.github.io/tags/%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/"/>
-    
-    <category term="MAS" scheme="https://liubojacob-lang.github.io/tags/MAS/"/>
-    
+  
+    <category term="通识归档" scheme="https://liubojacob-lang.github.io/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/"/>
   </entry>
   
   <entry>
@@ -1835,20 +1806,8 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">深度解析2026年AI产业发展趋势，从基础设施投资、AI应用落地、算力自主可控、就业转型到端侧AI爆发，全面剖析AI从选修到必修的产业变革，涵盖Gartner数据、技术路线与投资机遇。</summary>
-    
-    
-    
-    <category term="AI技术" scheme="https://liubojacob-lang.github.io/categories/AI%E6%8A%80%E6%9C%AF/"/>
-    
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/tags/AI/"/>
-    
-    <category term="技术演进" scheme="https://liubojacob-lang.github.io/tags/%E6%8A%80%E6%9C%AF%E6%BC%94%E8%BF%9B/"/>
-    
-    <category term="AI应用" scheme="https://liubojacob-lang.github.io/tags/AI%E5%BA%94%E7%94%A8/"/>
-    
-    <category term="产业趋势" scheme="https://liubojacob-lang.github.io/tags/%E4%BA%A7%E4%B8%9A%E8%B6%8B%E5%8A%BF/"/>
-    
+  
+    <category term="通识归档" scheme="https://liubojacob-lang.github.io/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/"/>
   </entry>
   
   <entry>
@@ -1862,20 +1821,8 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">2026年AI核心能力蓝图，深入剖析AI从效率工具到协同代理的演进路径，全面讲解结构化推理、多代理编排、本地化部署三大核心技术模块，展望AI Agent、GraphRAG、边缘AI等未来趋势。</summary>
-    
-    
-    
-    <category term="AI技术" scheme="https://liubojacob-lang.github.io/categories/AI%E6%8A%80%E6%9C%AF/"/>
-    
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/tags/AI/"/>
-    
-    <category term="未来趋势" scheme="https://liubojacob-lang.github.io/tags/%E6%9C%AA%E6%9D%A5%E8%B6%8B%E5%8A%BF/"/>
-    
-    <category term="AI架构" scheme="https://liubojacob-lang.github.io/tags/AI%E6%9E%B6%E6%9E%84/"/>
-    
-    <category term="技术演进" scheme="https://liubojacob-lang.github.io/tags/%E6%8A%80%E6%9C%AF%E6%BC%94%E8%BF%9B/"/>
-    
+  
+    <category term="通识归档" scheme="https://liubojacob-lang.github.io/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/"/>
   </entry>
   
   <entry>
@@ -1889,20 +1836,8 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">全面对比2026年10个主流AI智能体与知识管理框架，包括AutoGPT、LangChain、AutoGen、CrewAI、Dify等，从功能特性、适用场景到技术选型，帮助开发者快速选择最佳AI框架。</summary>
-    
-    
-    
-    <category term="AI技术" scheme="https://liubojacob-lang.github.io/categories/AI%E6%8A%80%E6%9C%AF/"/>
-    
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/tags/AI/"/>
-    
-    <category term="智能体" scheme="https://liubojacob-lang.github.io/tags/%E6%99%BA%E8%83%BD%E4%BD%93/"/>
-    
-    <category term="知识管理" scheme="https://liubojacob-lang.github.io/tags/%E7%9F%A5%E8%AF%86%E7%AE%A1%E7%90%86/"/>
-    
-    <category term="框架对比" scheme="https://liubojacob-lang.github.io/tags/%E6%A1%86%E6%9E%B6%E5%AF%B9%E6%AF%94/"/>
-    
+  
+    <category term="通识归档" scheme="https://liubojacob-lang.github.io/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/"/>
   </entry>
   
   <entry>
@@ -1916,26 +1851,11 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">全栈开发提效工具链完全指南，深入讲解AI驱动的文档生成、代码校验、部署脚本自动化，整合ESLint、Prettier、TypeScript、CI/CD，打造一站式开发助手，提升10倍开发效率。</summary>
-    
-    
-    
-    <category term="全栈" scheme="https://liubojacob-lang.github.io/categories/%E5%85%A8%E6%A0%88/"/>
-    
-    <category term="工具" scheme="https://liubojacob-lang.github.io/categories/%E5%85%A8%E6%A0%88/%E5%B7%A5%E5%85%B7/"/>
-    
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/tags/AI/"/>
-    
-    <category term="开发工具" scheme="https://liubojacob-lang.github.io/tags/%E5%BC%80%E5%8F%91%E5%B7%A5%E5%85%B7/"/>
-    
-    <category term="全栈开发" scheme="https://liubojacob-lang.github.io/tags/%E5%85%A8%E6%A0%88%E5%BC%80%E5%8F%91/"/>
-    
+  
+    <category term="AI研发工作流" scheme="https://liubojacob-lang.github.io/categories/AI%E7%A0%94%E5%8F%91%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
+    <category term="AI编程工作流" scheme="https://liubojacob-lang.github.io/tags/AI%E7%BC%96%E7%A8%8B%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
     <category term="工程化" scheme="https://liubojacob-lang.github.io/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
-    
-    <category term="DevOps" scheme="https://liubojacob-lang.github.io/tags/DevOps/"/>
-    
-    <category term="提效" scheme="https://liubojacob-lang.github.io/tags/%E6%8F%90%E6%95%88/"/>
-    
+    <category term="TypeScript" scheme="https://liubojacob-lang.github.io/tags/TypeScript/"/>
   </entry>
   
   <entry>
@@ -1949,22 +1869,8 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">深入解析AI与低代码平台如何重构全栈开发范式，探讨智能代码生成、UI设计、数据分析等技术融合，为全栈工程师提供职业转型路径与实战建议，助你把握技术变革机遇。</summary>
-    
-    
-    
-    <category term="全栈" scheme="https://liubojacob-lang.github.io/categories/%E5%85%A8%E6%A0%88/"/>
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/categories/%E5%85%A8%E6%A0%88/AI/"/>
-    
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/tags/AI/"/>
-    
-    <category term="低代码" scheme="https://liubojacob-lang.github.io/tags/%E4%BD%8E%E4%BB%A3%E7%A0%81/"/>
-    
-    <category term="全栈开发" scheme="https://liubojacob-lang.github.io/tags/%E5%85%A8%E6%A0%88%E5%BC%80%E5%8F%91/"/>
-    
-    <category term="技术趋势" scheme="https://liubojacob-lang.github.io/tags/%E6%8A%80%E6%9C%AF%E8%B6%8B%E5%8A%BF/"/>
-    
+  
+    <category term="通识归档" scheme="https://liubojacob-lang.github.io/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/"/>
   </entry>
   
   <entry>
@@ -1978,22 +1884,10 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">Claude Code 是 Anthropic 推出的革命性 AI 编程助手。本文全面介绍 Claude Code 的安装、配置和高级用法，帮助你提升 10 倍开发效率。</summary>
-    
-    
-    
-    <category term="工具" scheme="https://liubojacob-lang.github.io/categories/%E5%B7%A5%E5%85%B7/"/>
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/categories/%E5%B7%A5%E5%85%B7/AI/"/>
-    
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/tags/AI/"/>
-    
-    <category term="实战教程" scheme="https://liubojacob-lang.github.io/tags/%E5%AE%9E%E6%88%98%E6%95%99%E7%A8%8B/"/>
-    
-    <category term="Claude Code" scheme="https://liubojacob-lang.github.io/tags/Claude-Code/"/>
-    
-    <category term="开发工具" scheme="https://liubojacob-lang.github.io/tags/%E5%BC%80%E5%8F%91%E5%B7%A5%E5%85%B7/"/>
-    
+  
+    <category term="AI研发工作流" scheme="https://liubojacob-lang.github.io/categories/AI%E7%A0%94%E5%8F%91%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
+    <category term="AI编程工作流" scheme="https://liubojacob-lang.github.io/tags/AI%E7%BC%96%E7%A8%8B%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
+    <category term="AI Agent" scheme="https://liubojacob-lang.github.io/tags/AI-Agent/"/>
   </entry>
   
   <entry>
@@ -2007,24 +1901,11 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">从零构建智能AI应用的完整实战指南，深入讲解LLM集成、Prompt Engineering、AI Agent开发、RAG检索增强生成系统，涵盖OpenAI API、LangChain、向量数据库等核心技术，附完整代码示例和部署方案。</summary>
-    
-    
-    
-    <category term="前端" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/"/>
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/AI/"/>
-    
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/tags/AI/"/>
-    
-    <category term="实战教程" scheme="https://liubojacob-lang.github.io/tags/%E5%AE%9E%E6%88%98%E6%95%99%E7%A8%8B/"/>
-    
+  
+    <category term="AI应用工程" scheme="https://liubojacob-lang.github.io/categories/AI%E5%BA%94%E7%94%A8%E5%B7%A5%E7%A8%8B/"/>
     <category term="LLM" scheme="https://liubojacob-lang.github.io/tags/LLM/"/>
-    
     <category term="AI Agent" scheme="https://liubojacob-lang.github.io/tags/AI-Agent/"/>
-    
-    <category term="LangChain" scheme="https://liubojacob-lang.github.io/tags/LangChain/"/>
-    
+    <category term="RAG与评测" scheme="https://liubojacob-lang.github.io/tags/RAG%E4%B8%8E%E8%AF%84%E6%B5%8B/"/>
   </entry>
   
   <entry>
@@ -2038,18 +1919,9 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">微前端架构完全指南，深入讲解qiankun和single-spa两大主流框架的实现原理与应用实战，涵盖主应用配置、微应用改造、通信机制、样式隔离等核心技术，助你构建可扩展的大型前端应用。</summary>
-    
-    
-    
-    <category term="前端" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/"/>
-    
-    <category term="架构" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/%E6%9E%B6%E6%9E%84/"/>
-    
-    
-    <category term="微前端" scheme="https://liubojacob-lang.github.io/tags/%E5%BE%AE%E5%89%8D%E7%AB%AF/"/>
-    
-    <category term="前端架构" scheme="https://liubojacob-lang.github.io/tags/%E5%89%8D%E7%AB%AF%E6%9E%B6%E6%9E%84/"/>
-    
+  
+    <category term="通识归档" scheme="https://liubojacob-lang.github.io/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/"/>
+    <category term="架构设计" scheme="https://liubojacob-lang.github.io/tags/%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/"/>
   </entry>
   
   <entry>
@@ -2063,20 +1935,9 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">TypeScript完全指南，深入讲解基础类型、接口、类、泛型、高级类型等核心特性，涵盖类型推断、类型守卫、装饰器等高级技巧，助你构建类型安全的大型应用。</summary>
-    
-    
-    
-    <category term="前端" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/"/>
-    
-    <category term="TypeScript" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/TypeScript/"/>
-    
-    
-    <category term="前端开发" scheme="https://liubojacob-lang.github.io/tags/%E5%89%8D%E7%AB%AF%E5%BC%80%E5%8F%91/"/>
-    
+  
+    <category term="通识归档" scheme="https://liubojacob-lang.github.io/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/"/>
     <category term="TypeScript" scheme="https://liubojacob-lang.github.io/tags/TypeScript/"/>
-    
-    <category term="类型系统" scheme="https://liubojacob-lang.github.io/tags/%E7%B1%BB%E5%9E%8B%E7%B3%BB%E7%BB%9F/"/>
-    
   </entry>
   
   <entry>
@@ -2090,24 +1951,10 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">前端工程化完全指南，深入讲解Webpack和Vite两大构建工具的配置与优化，涵盖Loader、Plugin配置、代码分割、Tree Shaking、性能优化等核心技术，助你构建高效的前端工程化体系。</summary>
-    
-    
-    
-    <category term="前端" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/"/>
-    
-    <category term="工程化" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
-    
-    
+  
+    <category term="Web工程底座" scheme="https://liubojacob-lang.github.io/categories/Web%E5%B7%A5%E7%A8%8B%E5%BA%95%E5%BA%A7/"/>
+    <category term="工程化" scheme="https://liubojacob-lang.github.io/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
     <category term="性能优化" scheme="https://liubojacob-lang.github.io/tags/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96/"/>
-    
-    <category term="Webpack" scheme="https://liubojacob-lang.github.io/tags/Webpack/"/>
-    
-    <category term="Vite" scheme="https://liubojacob-lang.github.io/tags/Vite/"/>
-    
-    <category term="前端工程化" scheme="https://liubojacob-lang.github.io/tags/%E5%89%8D%E7%AB%AF%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
-    
-    <category term="构建工具" scheme="https://liubojacob-lang.github.io/tags/%E6%9E%84%E5%BB%BA%E5%B7%A5%E5%85%B7/"/>
-    
   </entry>
   
   <entry>
@@ -2121,22 +1968,8 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">Vue3完全指南，深入讲解组合式API、响应式原理、setup函数、ref/reactive、computed/watch等核心特性，剖析Proxy响应式系统与虚拟DOM优化，助你掌握Vue3现代前端开发。</summary>
-    
-    
-    
-    <category term="前端" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/"/>
-    
-    <category term="Vue" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/Vue/"/>
-    
-    
-    <category term="前端开发" scheme="https://liubojacob-lang.github.io/tags/%E5%89%8D%E7%AB%AF%E5%BC%80%E5%8F%91/"/>
-    
-    <category term="Vue3" scheme="https://liubojacob-lang.github.io/tags/Vue3/"/>
-    
-    <category term="Composition API" scheme="https://liubojacob-lang.github.io/tags/Composition-API/"/>
-    
-    <category term="响应式" scheme="https://liubojacob-lang.github.io/tags/%E5%93%8D%E5%BA%94%E5%BC%8F/"/>
-    
+  
+    <category term="通识归档" scheme="https://liubojacob-lang.github.io/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/"/>
   </entry>
   
   <entry>
@@ -2150,20 +1983,10 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">前端性能优化完全指南，深入讲解Core Web Vitals、LCP、FID、CLS等核心指标，涵盖网络优化、渲染优化、代码优化、缓存策略等实战技巧，助你构建极速用户体验。</summary>
-    
-    
-    
-    <category term="前端" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/"/>
-    
-    <category term="性能优化" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96/"/>
-    
-    
+  
+    <category term="Web工程底座" scheme="https://liubojacob-lang.github.io/categories/Web%E5%B7%A5%E7%A8%8B%E5%BA%95%E5%BA%A7/"/>
     <category term="性能优化" scheme="https://liubojacob-lang.github.io/tags/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96/"/>
-    
-    <category term="前端开发" scheme="https://liubojacob-lang.github.io/tags/%E5%89%8D%E7%AB%AF%E5%BC%80%E5%8F%91/"/>
-    
-    <category term="JavaScript" scheme="https://liubojacob-lang.github.io/tags/JavaScript/"/>
-    
+    <category term="工程化" scheme="https://liubojacob-lang.github.io/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
   </entry>
   
   <entry>
@@ -2177,22 +2000,8 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">React Hooks完全指南，深入讲解useState、useEffect、useContext、useReducer等核心Hooks的原理与实战，涵盖自定义Hooks、性能优化、最佳实践，助你掌握现代React开发的精髓。</summary>
-    
-    
-    
-    <category term="前端" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/"/>
-    
-    <category term="React" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/React/"/>
-    
-    
-    <category term="前端开发" scheme="https://liubojacob-lang.github.io/tags/%E5%89%8D%E7%AB%AF%E5%BC%80%E5%8F%91/"/>
-    
-    <category term="JavaScript" scheme="https://liubojacob-lang.github.io/tags/JavaScript/"/>
-    
-    <category term="React" scheme="https://liubojacob-lang.github.io/tags/React/"/>
-    
-    <category term="Hooks" scheme="https://liubojacob-lang.github.io/tags/Hooks/"/>
-    
+  
+    <category term="通识归档" scheme="https://liubojacob-lang.github.io/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/"/>
   </entry>
   
   <entry>
@@ -2206,22 +2015,8 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">GitHub常用命令完全指南，深入讲解Git核心命令、分支管理、远程协作、冲突解决等实战技巧，涵盖从基础操作到高级工作流，助你精通版本控制，提升团队协作效率。</summary>
-    
-    
-    
-    <category term="前端" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/"/>
-    
-    <category term="工具" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/%E5%B7%A5%E5%85%B7/"/>
-    
-    
-    <category term="开发工具" scheme="https://liubojacob-lang.github.io/tags/%E5%BC%80%E5%8F%91%E5%B7%A5%E5%85%B7/"/>
-    
-    <category term="Git" scheme="https://liubojacob-lang.github.io/tags/Git/"/>
-    
-    <category term="GitHub" scheme="https://liubojacob-lang.github.io/tags/GitHub/"/>
-    
-    <category term="版本控制" scheme="https://liubojacob-lang.github.io/tags/%E7%89%88%E6%9C%AC%E6%8E%A7%E5%88%B6/"/>
-    
+  
+    <category term="通识归档" scheme="https://liubojacob-lang.github.io/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/"/>
   </entry>
   
   <entry>
@@ -2235,22 +2030,8 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">从零构建生产级AI应用的完整实战指南，涵盖智能客服、图像分类、推荐系统三大场景，详解Docker容器化、模型优化、性能监控、A/B测试等核心技术与最佳实践。</summary>
-    
-    
-    
-    <category term="全栈" scheme="https://liubojacob-lang.github.io/categories/%E5%85%A8%E6%A0%88/"/>
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/categories/%E5%85%A8%E6%A0%88/AI/"/>
-    
-    
-    <category term="AI应用" scheme="https://liubojacob-lang.github.io/tags/AI%E5%BA%94%E7%94%A8/"/>
-    
-    <category term="实战教程" scheme="https://liubojacob-lang.github.io/tags/%E5%AE%9E%E6%88%98%E6%95%99%E7%A8%8B/"/>
-    
-    <category term="API开发" scheme="https://liubojacob-lang.github.io/tags/API%E5%BC%80%E5%8F%91/"/>
-    
-    <category term="模型部署" scheme="https://liubojacob-lang.github.io/tags/%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2/"/>
-    
+  
+    <category term="通识归档" scheme="https://liubojacob-lang.github.io/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/"/>
   </entry>
   
   <entry>
@@ -2264,22 +2045,8 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">深度学习从入门到精通的完整指南，涵盖神经网络基础、CNN、RNN、LSTM、Transformer等核心架构，PyTorch实战代码示例，包含MNIST手写数字识别完整训练流程，助你掌握AI核心技术。</summary>
-    
-    
-    
-    <category term="全栈" scheme="https://liubojacob-lang.github.io/categories/%E5%85%A8%E6%A0%88/"/>
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/categories/%E5%85%A8%E6%A0%88/AI/"/>
-    
-    
-    <category term="深度学习" scheme="https://liubojacob-lang.github.io/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/"/>
-    
-    <category term="神经网络" scheme="https://liubojacob-lang.github.io/tags/%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C/"/>
-    
-    <category term="PyTorch" scheme="https://liubojacob-lang.github.io/tags/PyTorch/"/>
-    
-    <category term="计算机视觉" scheme="https://liubojacob-lang.github.io/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E8%A7%86%E8%A7%89/"/>
-    
+  
+    <category term="通识归档" scheme="https://liubojacob-lang.github.io/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/"/>
   </entry>
   
   <entry>
@@ -2293,22 +2060,8 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">机器学习从零到实战的完整教程，涵盖线性回归、逻辑回归、决策树、随机森林、K-Means聚类、神经网络等核心算法，使用Python和Scikit-learn实现，包含房价预测、鸢尾花分类等实战案例。</summary>
-    
-    
-    
-    <category term="后端" scheme="https://liubojacob-lang.github.io/categories/%E5%90%8E%E7%AB%AF/"/>
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/categories/%E5%90%8E%E7%AB%AF/AI/"/>
-    
-    
-    <category term="实战教程" scheme="https://liubojacob-lang.github.io/tags/%E5%AE%9E%E6%88%98%E6%95%99%E7%A8%8B/"/>
-    
-    <category term="机器学习" scheme="https://liubojacob-lang.github.io/tags/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0/"/>
-    
-    <category term="Python" scheme="https://liubojacob-lang.github.io/tags/Python/"/>
-    
-    <category term="Scikit-learn" scheme="https://liubojacob-lang.github.io/tags/Scikit-learn/"/>
-    
+  
+    <category term="通识归档" scheme="https://liubojacob-lang.github.io/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/"/>
   </entry>
   
   <entry>
@@ -2322,18 +2075,8 @@ self.addEventListener('fetch', (event) =&gt; {
     
     
     <summary type="html">全面的人工智能入门指南，从AI发展历程到核心技术详解，涵盖机器学习、深度学习、自然语言处理三大支柱，辅以Python代码示例和实用学习资源，助你快速开启AI学习之旅。</summary>
-    
-    
-    
-    <category term="前端" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/"/>
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/categories/%E5%89%8D%E7%AB%AF/AI/"/>
-    
-    
-    <category term="AI" scheme="https://liubojacob-lang.github.io/tags/AI/"/>
-    
-    <category term="人工智能基础" scheme="https://liubojacob-lang.github.io/tags/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E5%9F%BA%E7%A1%80/"/>
-    
+  
+    <category term="通识归档" scheme="https://liubojacob-lang.github.io/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/"/>
   </entry>
   
 </feed>

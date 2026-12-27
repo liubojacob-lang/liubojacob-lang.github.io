@@ -1677,6 +1677,73 @@ html body .breadcrumb-item.active {
   border-color: var(--ed-border-strong);
 }
 
+/* 早期参考 / 归档文章顶部轻量导流提示条 */
+#article-container .ed-post-callout {
+  margin: 0 0 24px !important;
+  padding: 12px 16px !important;
+  background: var(--ed-surface-subtle) !important;
+  border: 1px solid var(--ed-border) !important;
+  border-left: 3px solid var(--ed-accent) !important;
+  border-radius: 8px !important;
+  font-size: 0.88rem !important;
+  line-height: 1.65 !important;
+  color: var(--ed-text-secondary) !important;
+}
+
+#article-container .ed-post-callout.is-archive {
+  border-left-color: var(--ed-border-strong) !important;
+}
+
+#article-container .ed-post-callout strong {
+  color: var(--ed-text) !important;
+  font-weight: 600 !important;
+}
+
+#article-container .ed-post-callout a {
+  color: var(--ed-accent) !important;
+  font-weight: 500 !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px !important;
+}
+
+#article-container .ed-post-callout a:hover {
+  color: var(--ed-accent-hover) !important;
+}
+
+/* 首页信息流底部全站归档入口 */
+.ed-home-archive-bar {
+  margin-top: 20px;
+  padding: 14px 20px;
+  background: var(--ed-surface);
+  border: 1px solid var(--ed-border);
+  border-radius: var(--ed-radius);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  font-size: 0.86rem;
+  color: var(--ed-text-secondary);
+}
+
+.ed-home-archive-bar .ed-home-archive-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.ed-home-archive-bar a {
+  color: var(--ed-accent) !important;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.ed-home-archive-bar a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ==========================================================================
    响应式适配（1280px 小屏 / 900px 平板 / 768px 手机 / 680px 窄屏）
    ========================================================================== */
