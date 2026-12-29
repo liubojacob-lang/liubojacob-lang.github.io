@@ -24,6 +24,8 @@ export const ROADMAP_TRACKS = [
     subtitle:
       '面向真实线上流量的 LLM 与 Agent 端到端交付：从流式协议与状态机、RAG 检索评测，到 MCP 后端工具安全与多智能体架构边界。',
     slugs: [
+      'harness-engineering-production-agent-architecture',
+      'context-engineering-budget-memory-caching',
       'mcp-server-backend-tool-design',
       'production-rag-retrieval-evaluation-checklist',
       'fullstack-ai-streaming-state-management',

@@ -7,7 +7,7 @@ permalink: "2026/12/25/ai-coding-workflow-2026-retrospective"
 category: "AI研发工作流"
 tags: ["AI编程工作流", "AI Agent", "工程化"]
 featured: true
-pinned: true
+pinned: false
 badge: "核心复盘"
 words: "3.6k"
 readingTime: 8

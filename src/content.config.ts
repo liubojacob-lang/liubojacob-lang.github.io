@@ -18,6 +18,8 @@ const posts = defineCollection({
     readingTime: z.number().optional(),
     calloutType: z.enum(['archive', 'reference']).optional(),
     calloutHtml: z.string().optional(),
+    keyPoints: z.array(z.string()).optional(),
+    hasChecklist: z.boolean().optional(),
   }),
 });
 

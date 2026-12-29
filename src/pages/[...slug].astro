@@ -38,6 +38,7 @@ const metrics = getReadingMetrics(post);
 const slug = getPostSlug(post);
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 const isChecklistPost =
+  post.data.hasChecklist === true ||
   slug.includes('checklist') ||
   slug.includes('retrospective') ||
   slug.includes('performance');

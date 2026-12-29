@@ -95,18 +95,19 @@ const categoryTabs = [
         <div>
           <div class="lead-aside-label">本期核心拆解</div>
           <ul class="lead-points">
-            <li>
-              <span class="pt-num">01</span>
-              <span>从行内补全迈向任务级 Agent 的真实效率曲线与拐点</span>
-            </li>
-            <li>
-              <span class="pt-num">02</span>
-              <span>对抗上下文退化（Context Decay）的四条会话拆分纪律</span>
-            </li>
-            <li>
-              <span class="pt-num">03</span>
-              <span>AGENTS.md 常驻宪法、15 秒自动化校验门禁与委派决策表</span>
-            </li>
+            {(leadPost.data.keyPoints && leadPost.data.keyPoints.length > 0
+              ? leadPost.data.keyPoints
+              : [
+                  '从行内补全迈向任务级 Agent 的真实效率曲线与拐点',
+                  '对抗上下文退化（Context Decay）的四条会话拆分纪律',
+                  'AGENTS.md 常驻宪法、15 秒自动化校验门禁与委派决策表',
+                ]
+            ).map((point, idx) => (
+              <li>
+                <span class="pt-num">0{idx + 1}</span>
+                <span>{point}</span>
+              </li>
+            ))}
           </ul>
         </div>
         <div class="lead-aside-foot">
