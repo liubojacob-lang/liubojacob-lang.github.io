@@ -1,5 +1,5 @@
 /* Service Worker for FullStack AI Blog */
-const CACHE_VERSION = 'v2.2.2';
+const CACHE_VERSION = 'v2.3.0';
 const CACHE_NAME = 'fullstack-ai-' + CACHE_VERSION;
 
 // 预缓存资源列表
@@ -200,27 +200,21 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 默认策略：网络优先，失败时返回缓存
+  // 默认策略：真正的网络优先，离线或失败时回退到缓存（避免样式与文案更新被旧缓存盖住）
   event.respondWith(
-    caches.match(request)
-      .then(cached => {
-        const fetchPromise = fetch(request)
-          .then(network => {
-            if (network && network.status === 200) {
-              caches.open(CACHE_NAME).then(cache => {
-                cache.put(request, network.clone());
-              });
-            }
-            return network;
-          })
-          .catch(() => cached);
-
-        return cached || fetchPromise;
+    fetch(request)
+      .then(network => {
+        if (network && network.status === 200) {
+          const clone = network.clone();
+          caches.open(CACHE_NAME).then(cache => {
+            cache.put(request, clone);
+          });
+        }
+        return network;
       })
-      .catch(() => {
-        // 所有尝试都失败，返回离线页面
-        return caches.match('/offline.html');
-      })
+      .catch(() =>
+        caches.match(request).then(cached => cached || caches.match('/offline.html'))
+      )
   );
 });
 

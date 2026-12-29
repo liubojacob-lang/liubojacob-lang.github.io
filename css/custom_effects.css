@@ -321,15 +321,19 @@ html * {
   flex: 1 1 auto !important;
   min-width: 0 !important;
   max-width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
   margin-right: 16px !important;
 }
 
+#page-header #nav #blog-info > a.nav-site-title,
 #page-header.nav-fixed #nav #blog-info > a.nav-site-title {
   display: inline-flex !important;
   align-items: center !important;
+  line-height: 1 !important;
 }
 
 #page-header.nav-fixed #nav #blog-info > a.nav-page-title {
@@ -337,10 +341,11 @@ html * {
 }
 
 #page-header #nav .site-name {
-  color: var(--ed-text) !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.025em !important;
-  font-size: 1.125rem !important;
+  color: var(--text-highlight-color) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  font-size: 1.35rem !important;
+  line-height: 1.2 !important;
   text-shadow: none !important;
   white-space: nowrap !important;
   transition: color 0.16s ease !important;
@@ -1876,6 +1881,10 @@ html body .breadcrumb-item.active {
   #page-header.nav-fixed #nav,
   #page-header.nav-fixed.nav-visible #nav {
     padding: 0 14px !important;
+  }
+
+  #page-header #nav .site-name {
+    font-size: 1.18rem !important;
   }
 
   #page-header #nav #search-button {
