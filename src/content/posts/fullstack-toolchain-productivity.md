@@ -30,9 +30,9 @@ calloutHtml: "<strong>早期工具链实验记录</strong> · 经过近一年真
 ### 1.1 核心组件
 
 <figure aria-label="全栈提效工具链架构图：代码编写流向 AI 文档生成、代码校验与部署脚本生成，最终连同一键执行汇总为完整交付物" class="ed-diagram" role="img">
-<svg style="max-width:720px;height:auto;display:block;margin:0 auto;" viewbox="0 0 720 260" width="100%" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:720px;height:auto;display:block;margin:0 auto;" viewBox="0 0 720 260" width="100%" xmlns="http://www.w3.org/2000/svg">
 <defs>
-<marker id="ed-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="8.5" refy="5" viewbox="0 0 10 10">
+<marker id="ed-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="8.5" refy="5" viewBox="0 0 10 10">
 <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ed-text-muted, #76808a)"></path>
 </marker>
 </defs>

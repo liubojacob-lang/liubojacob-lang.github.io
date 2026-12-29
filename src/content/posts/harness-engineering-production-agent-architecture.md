@@ -46,58 +46,48 @@ keyPoints:
         <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ed-accent, #9e361e)"/>
       </marker>
     </defs>
-
     <!-- Outer Harness Boundary -->
     <rect x="14" y="16" width="752" height="236" rx="10" fill="none" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.3" stroke-dasharray="5 4"/>
     <text x="30" y="36" font-size="11.5" font-weight="700" fill="var(--ed-accent, #9e361e)">APPLICATION HARNESS BOUNDARY · 确定性应用控制面</text>
     <text x="750" y="36" text-anchor="end" font-size="10.5" fill="var(--ed-text-muted, #78736a)">步数上限 · Token 预算 · 超时与死循环熔断</text>
-
     <!-- Step 1: Entry & Tool Pruning -->
     <rect x="30" y="64" width="142" height="106" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.2"/>
     <text x="101" y="88" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ed-text-muted, #78736a)">01 · INGRESS</text>
     <text x="101" y="110" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ed-text, #1b1d21)">策略与工具裁剪</text>
     <text x="101" y="131" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #4e545e)">按意图只暴露 3~6 工具</text>
     <text x="101" y="149" text-anchor="middle" font-size="11" fill="var(--ed-text-muted, #78736a)">租户身份与权限注入</text>
-
     <!-- Step 2: Bounded Model Core -->
     <rect x="206" y="64" width="150" height="106" rx="8" fill="var(--ed-accent-soft, rgba(158,54,30,0.08))" stroke="var(--ed-accent, #9e361e)" stroke-width="1.5"/>
     <text x="281" y="88" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ed-accent, #9e361e)">02 · REASONING</text>
     <text x="281" y="110" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ed-accent, #9e361e)">模型规划与决策</text>
     <text x="281" y="131" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #4e545e)">受控上下文窗口</text>
     <text x="281" y="149" text-anchor="middle" font-size="11" fill="var(--ed-text-muted, #78736a)">输出结构化 Tool Call</text>
-
     <!-- Step 3: Policy Gate & Sandbox -->
     <rect x="390" y="64" width="160" height="106" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.2"/>
     <text x="470" y="88" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ed-text-muted, #78736a)">03 · EXECUTION</text>
     <text x="470" y="110" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ed-text, #1b1d21)">鉴权网关与沙箱</text>
     <text x="470" y="131" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #4e545e)">Zod 校验 + 幂等限流</text>
     <text x="470" y="149" text-anchor="middle" font-size="11" fill="var(--ed-text-muted, #78736a)">输出硬截断防撑爆窗口</text>
-
     <!-- Step 4: Deterministic Verifier -->
     <rect x="584" y="64" width="164" height="106" rx="8" fill="var(--ed-accent-soft, rgba(158,54,30,0.08))" stroke="var(--ed-accent, #9e361e)" stroke-width="1.5"/>
     <text x="666" y="88" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ed-accent, #9e361e)">04 · VERIFIER</text>
     <text x="666" y="110" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ed-text, #1b1d21)">确定性硬门禁</text>
     <text x="666" y="131" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #4e545e)">Schema / 类型 / 规则校验</text>
     <text x="666" y="149" text-anchor="middle" font-size="11" fill="var(--ed-text-muted, #78736a)">未通过则回传可恢复错误</text>
-
     <!-- HITL Interrupt Branch -->
     <rect x="390" y="190" width="358" height="46" rx="7" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-accent, #9e361e)" stroke-width="1.2" stroke-dasharray="4 3"/>
     <text x="408" y="218" font-size="12" font-weight="600" fill="var(--ed-accent, #9e361e)">高危写操作拦截（HITL）</text>
     <text x="562" y="218" font-size="11" fill="var(--ed-text-secondary, #4e545e)">持久化 Checkpoint → 人工审批 → 断点恢复</text>
-
     <!-- Bottom Telemetry Bar -->
     <rect x="14" y="264" width="752" height="42" rx="8" fill="var(--ed-surface-subtle, #f3eee5)" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.1"/>
     <text x="32" y="290" font-size="12" font-weight="600" fill="var(--ed-text, #1b1d21)">05 · 轨迹可观测与离线回归底座</text>
     <text x="748" y="290" text-anchor="end" font-size="11" fill="var(--ed-text-secondary, #4e545e)">每步输入快照 · 工具参数/耗时 · Token 成本归因 · Bad Case 自动入库回归</text>
-
     <!-- Forward Connectors -->
     <line x1="172" y1="117" x2="202" y2="117" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.6" marker-end="url(#h-arr-m)"/>
     <line x1="356" y1="117" x2="386" y2="117" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.6" marker-end="url(#h-arr-m)"/>
     <line x1="550" y1="117" x2="580" y2="117" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.6" marker-end="url(#h-arr-m)"/>
-
     <!-- Feedback loop from Verifier back to Reasoning -->
     <path d="M 666 64 L 666 49 Q 666 44 660 44 L 287 44 Q 281 44 281 49 L 281 60" fill="none" stroke="var(--ed-accent, #9e361e)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#h-arr-a)"/>
-
     <!-- HITL vertical arrow -->
     <line x1="470" y1="170" x2="470" y2="188" stroke="var(--ed-accent, #9e361e)" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#h-arr-a)"/>
   </svg>

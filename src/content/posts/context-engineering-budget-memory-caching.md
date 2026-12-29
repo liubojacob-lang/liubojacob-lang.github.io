@@ -40,10 +40,8 @@ hasChecklist: true
         <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ed-accent, #9e361e)"/>
       </marker>
     </defs>
-
     <!-- Top Band: Context Window Layout (Left to Right = Prefix to Suffix) -->
     <text x="18" y="24" font-size="11.5" font-weight="700" fill="var(--ed-text, #1b1d21)">单步推理上下文窗口布局（从左到右：越靠左越稳定，越靠右变动越频繁）</text>
-
     <!-- Cacheable Zone Frame -->
     <rect x="16" y="38" width="242" height="132" rx="9" fill="var(--ed-accent-soft, rgba(158,54,30,0.08))" stroke="var(--ed-accent, #9e361e)" stroke-width="1.5"/>
     <text x="137" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ed-accent, #9e361e)">PROMPT CACHE 稳定前缀区</text>
@@ -52,7 +50,6 @@ hasChecklist: true
     <rect x="28" y="116" width="218" height="42" rx="6" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.1"/>
     <text x="137" y="135" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text, #1b1d21)">02. 长期规则 / 静态知识快照</text>
     <text x="137" y="151" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #78736a)">严禁混入秒级时间戳或随机 ID</text>
-
     <!-- Middle Zone: Working Memory + Grounded Evidence -->
     <rect x="276" y="38" width="268" height="132" rx="9" fill="var(--ed-surface-subtle, #f3eee5)" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.2"/>
     <text x="410" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ed-text-secondary, #4e545e)">按预算裁剪的工作区（TOKEN BUDGET）</text>
@@ -61,7 +58,6 @@ hasChecklist: true
     <rect x="288" y="116" width="244" height="42" rx="6" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.1"/>
     <text x="410" y="135" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text, #1b1d21)">04. 限额检索证据（RAG + 工具摘要）</text>
     <text x="410" y="151" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #78736a)">超限旧工具输出折叠为摘要引用</text>
-
     <!-- Dynamic Suffix -->
     <rect x="562" y="38" width="202" height="132" rx="9" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.2"/>
     <text x="663" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ed-text-secondary, #4e545e)">高频变动尾部</text>
@@ -69,27 +65,22 @@ hasChecklist: true
     <text x="663" y="92" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text, #1b1d21)">05. 动态元数据（日期/租户）</text>
     <rect x="574" y="116" width="178" height="42" rx="6" fill="var(--ed-accent-soft, rgba(158,54,30,0.08))" stroke="var(--ed-accent, #9e361e)" stroke-width="1.2"/>
     <text x="663" y="141" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ed-accent, #9e361e)">06. 当前轮指令 / 最新报错</text>
-
     <!-- Connectors across top -->
     <line x1="258" y1="104" x2="273" y2="104" stroke="var(--ed-accent, #9e361e)" stroke-width="1.6" marker-end="url(#c-arr-a)"/>
     <line x1="544" y1="104" x2="559" y2="104" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.6" marker-end="url(#c-arr-m)"/>
-
     <!-- Bottom Band: Layered Memory Architecture -->
     <rect x="16" y="210" width="236" height="82" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.2"/>
     <text x="134" y="234" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ed-text, #1b1d21)">工作记忆（Working）</text>
     <text x="134" y="254" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #4e545e)">当前会话草稿 / 待办清单</text>
     <text x="134" y="273" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #78736a)">生命周期：单任务（结束即清空）</text>
-
     <rect x="272" y="210" width="236" height="82" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.2"/>
     <text x="390" y="234" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ed-text, #1b1d21)">情景记忆（Episodic）</text>
     <text x="390" y="254" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #4e545e)">历史工单结论 / 踩坑记录</text>
     <text x="390" y="273" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #78736a)">强制附带时间戳、来源与过期 TTL</text>
-
     <rect x="528" y="210" width="236" height="82" rx="8" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-accent, #9e361e)" stroke-width="1.2"/>
     <text x="646" y="234" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ed-accent, #9e361e)">语义记忆（Semantic）</text>
     <text x="646" y="254" text-anchor="middle" font-size="11" fill="var(--ed-text-secondary, #4e545e)">用户稳定偏好 / 业务领域事实</text>
     <text x="646" y="273" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #78736a)">离线审核或高置信提炼后写入</text>
-
     <!-- Memory arrows up into Working Zone -->
     <path d="M 390 210 L 390 174" fill="none" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#c-arr-m)"/>
     <path d="M 646 210 L 646 192 L 430 192 L 430 174" fill="none" stroke="var(--ed-accent, #9e361e)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#c-arr-a)"/>

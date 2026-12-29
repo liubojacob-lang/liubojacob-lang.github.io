@@ -62,107 +62,83 @@ readingTime: 8
         <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ed-accent, #234e70)"/>
       </marker>
     </defs>
-
     <!-- Layer 1: Client State Machine -->
     <rect x="16" y="16" width="728" height="140" rx="10" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border, #e5e3dc)" stroke-width="1.2"/>
     <text x="32" y="38" font-size="12" font-weight="600" fill="var(--ed-text-muted, #76808a)">前端状态机（Client State Machine）</text>
-
     <!-- Top arc: Streaming -> Done / Aborted -->
     <path d="M 304 78 C 304 48, 664 48, 664 74" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#ed-arrow)"/>
     <text x="496" y="46" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">done / abort / error</text>
-
     <!-- State Node 1: Idle -->
     <rect x="32" y="78" width="108" height="56" rx="8" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
     <text x="86" y="102" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ed-text, #1f2328)">Idle</text>
     <text x="86" y="121" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">等待用户输入</text>
-
     <!-- Idle -> Streaming -->
     <path d="M 140 106 L 188 106" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#ed-arrow)"/>
     <text x="165" y="98" text-anchor="middle" font-size="10" fill="var(--ed-text-muted, #76808a)">POST</text>
-
     <!-- State Node 2: Streaming -->
     <rect x="192" y="78" width="148" height="56" rx="8" fill="var(--ed-accent-soft, rgba(35,78,112,0.08))" stroke="var(--ed-accent, #234e70)" stroke-width="1.5"/>
     <text x="266" y="102" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ed-accent, #234e70)">Streaming</text>
     <text x="266" y="121" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">rAF 合批 + 块级渲染</text>
-
     <!-- Streaming <-> Tool Running -->
     <path d="M 340 94 L 420 94" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#ed-arrow)"/>
     <text x="382" y="86" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">tool_start</text>
     <path d="M 420 118 L 344 118" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#ed-arrow)"/>
     <text x="382" y="132" text-anchor="middle" font-size="10.5" fill="var(--ed-text-muted, #76808a)">tool_result</text>
-
     <!-- State Node 3: Tool Running -->
     <rect x="424" y="78" width="146" height="56" rx="8" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
     <text x="497" y="102" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ed-text, #1f2328)">Tool Running</text>
     <text x="497" y="121" text-anchor="middle" font-size="10.5" fill="var(--ed-text-secondary, #57606a)">工具状态卡 / 心跳保活</text>
-
     <!-- Tool Running -> Done / Aborted -->
     <path d="M 570 106 L 612 106" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#ed-arrow)"/>
     <text x="591" y="98" text-anchor="middle" font-size="10" fill="var(--ed-text-muted, #76808a)">abort</text>
-
     <!-- State Node 4: Done / Aborted -->
     <rect x="616" y="78" width="112" height="56" rx="8" fill="var(--ed-accent, #234e70)" stroke="var(--ed-accent, #234e70)" stroke-width="1.2"/>
     <text x="672" y="102" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ed-surface, #ffffff)">Done / Aborted</text>
     <text x="672" y="120" text-anchor="middle" font-size="10.5" fill="var(--ed-surface, #ffffff)" fill-opacity="0.9">终态落盘可复现</text>
-
     <!-- Vertical Connectors: Client <-> BFF -->
     <path d="M 86 134 L 86 222" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#ed-arrow)"/>
     <text x="94" y="182" text-anchor="start" font-size="10.5" font-weight="500" fill="var(--ed-text-secondary, #57606a)">POST + Auth</text>
     <text x="94" y="197" text-anchor="start" font-size="10" fill="var(--ed-text-muted, #76808a)">messages / context</text>
-
     <path d="M 216 226 L 216 138" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.8" marker-end="url(#ed-arrow-accent)"/>
     <text x="224" y="182" text-anchor="start" font-size="10.5" font-weight="600" fill="var(--ed-accent, #234e70)">SSE 事件流</text>
     <text x="224" y="197" text-anchor="start" font-size="10" fill="var(--ed-text-muted, #76808a)">delta / tool / ping</text>
-
     <!-- Cancel signal dashed flow: Client AbortController -> BFF req.signal -->
     <path d="M 672 134 L 672 186 Q 672 194 664 194 L 372 194 Q 364 194 364 202 L 364 222" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ed-arrow-accent)"/>
     <text x="518" y="184" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ed-accent, #234e70)">AbortController.abort() 触发 HTTP 断连取消</text>
-
     <!-- Layer 2 Left: BFF / SSE Gateway -->
     <rect x="16" y="226" width="380" height="126" rx="10" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
     <text x="32" y="250" font-size="12.5" font-weight="600" fill="var(--ed-text, #1f2328)">BFF / SSE 网关（Node / Edge）</text>
-
     <rect x="32" y="264" width="168" height="72" rx="6" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border, #e5e3dc)" stroke-width="1"/>
     <text x="116" y="289" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text, #1f2328)">事件封装与心跳</text>
     <text x="116" y="308" text-anchor="middle" font-size="10" fill="var(--ed-text-secondary, #57606a)">X-Accel-Buffering: no</text>
     <text x="116" y="324" text-anchor="middle" font-size="10" fill="var(--ed-text-muted, #76808a)">id 序号 / : ping 保活</text>
-
     <rect x="212" y="264" width="168" height="72" rx="6" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border, #e5e3dc)" stroke-width="1"/>
     <text x="296" y="289" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text, #1f2328)">信号穿透与落库</text>
     <text x="296" y="308" text-anchor="middle" font-size="10" fill="var(--ed-text-secondary, #57606a)">req.signal + TTFT 熔断</text>
     <text x="296" y="324" text-anchor="middle" font-size="10" fill="var(--ed-text-muted, #76808a)">finally 独立持久化终态</text>
-
     <!-- Horizontal Connectors: BFF <-> Upstream -->
     <path d="M 396 260 L 476 260" fill="none" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.5" marker-end="url(#ed-arrow)"/>
     <text x="438" y="252" text-anchor="middle" font-size="10" fill="var(--ed-text-secondary, #57606a)">上游请求</text>
-
     <path d="M 480 296 L 400 296" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.7" marker-end="url(#ed-arrow-accent)"/>
     <text x="438" y="288" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ed-accent, #234e70)">流式分片</text>
-
     <path d="M 396 332 L 476 332" fill="none" stroke="var(--ed-accent, #234e70)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ed-arrow-accent)"/>
     <text x="438" y="324" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ed-accent, #234e70)">signal 穿透</text>
-
     <!-- Layer 2 Right: Upstream LLM & Tools -->
     <rect x="480" y="226" width="264" height="126" rx="10" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-border-strong, #d4d1c7)" stroke-width="1.2"/>
     <text x="496" y="250" font-size="12.5" font-weight="600" fill="var(--ed-text, #1f2328)">上游推理与工具层（Upstream）</text>
-
     <rect x="496" y="264" width="112" height="72" rx="6" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border, #e5e3dc)" stroke-width="1"/>
     <text x="552" y="289" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text, #1f2328)">上游 LLM</text>
     <text x="552" y="308" text-anchor="middle" font-size="10" fill="var(--ed-text-secondary, #57606a)">Token 流输出</text>
     <text x="552" y="324" text-anchor="middle" font-size="10" fill="var(--ed-text-muted, #76808a)">取消即停止计费</text>
-
     <rect x="618" y="264" width="110" height="72" rx="6" fill="var(--ed-surface-subtle, #f1efe9)" stroke="var(--ed-border, #e5e3dc)" stroke-width="1"/>
     <text x="673" y="289" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ed-text, #1f2328)">工具与存储</text>
     <text x="673" y="308" text-anchor="middle" font-size="10" fill="var(--ed-text-secondary, #57606a)">检索 / API 执行</text>
     <text x="673" y="324" text-anchor="middle" font-size="10" fill="var(--ed-text-muted, #76808a)">消息终态落盘</text>
-
     <!-- Legend -->
     <line x1="118" y1="376" x2="146" y2="376" stroke="var(--ed-border-strong, #c7c4ba)" stroke-width="1.6"/>
     <text x="154" y="380" font-size="10.5" fill="var(--ed-text-muted, #76808a)">请求与状态流转</text>
-
     <line x1="256" y1="376" x2="284" y2="376" stroke="var(--ed-accent, #234e70)" stroke-width="1.8"/>
     <text x="292" y="380" font-size="10.5" fill="var(--ed-text-muted, #76808a)">SSE 增量数据流</text>
-
     <line x1="404" y1="376" x2="432" y2="376" stroke="var(--ed-accent, #234e70)" stroke-width="1.6" stroke-dasharray="4 3"/>
     <text x="440" y="380" font-size="10.5" fill="var(--ed-text-muted, #76808a)">AbortController -&gt; req.signal 取消穿透</text>
   </svg>
