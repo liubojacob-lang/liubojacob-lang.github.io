@@ -1,0 +1,497 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  formatDate,
+  getAllPosts,
+  getPostSlug,
+  getPostUrl,
+  getReadingMetrics,
+  getRelatedPosts,
+  SITE,
+  type BlogPost,
+} from '../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getAllPosts();
+  return posts.map((post, idx) => ({
+    params: { slug: post.data.permalink },
+    props: {
+      post,
+      prevPost: posts[idx + 1] || null,
+      nextPost: posts[idx - 1] || null,
+      relatedPosts: getRelatedPosts(post, posts, 2),
+    },
+  }));
+}
+
+interface Props {
+  post: BlogPost;
+  prevPost: BlogPost | null;
+  nextPost: BlogPost | null;
+  relatedPosts: BlogPost[];
+}
+
+const { post, prevPost, nextPost, relatedPosts } = Astro.props;
+const { Content, headings } = await render(post);
+const metrics = getReadingMetrics(post);
+const slug = getPostSlug(post);
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+const isChecklistPost =
+  slug.includes('checklist') ||
+  slug.includes('retrospective') ||
+  slug.includes('performance');
+
+// Ensure clean 2-card related reading grid (no 3+1 orphan!)
+const readingCards: { label: string; post: BlogPost }[] = [];
+if (nextPost) readingCards.push({ label: '← 较新一篇', post: nextPost });
+if (prevPost) readingCards.push({ label: '较早一篇 →', post: prevPost });
+for (const rel of relatedPosts) {
+  if (readingCards.length >= 2) break;
+  if (!readingCards.some((c) => c.post.data.permalink === rel.data.permalink)) {
+    readingCards.push({ label: '延伸阅读 →', post: rel });
+  }
+}
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.data.title,
+  description: post.data.description,
+  url: new URL(getPostUrl(post), SITE.url).href,
+  datePublished: post.data.date.toISOString(),
+  dateModified: (post.data.updated || post.data.date).toISOString(),
+  author: {
+    '@type': 'Person',
+    name: SITE.author,
+    url: SITE.url,
+  },
+  articleSection: post.data.category,
+  keywords: post.data.tags.join(', '),
+};
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  wide={true}
+  canonicalPath={getPostUrl(post)}
+  ogType="article"
+  publishedTime={post.data.date.toISOString()}
+  modifiedTime={(post.data.updated || post.data.date).toISOString()}
+  tags={post.data.tags}
+  jsonLd={jsonLd}
+>
+  <div class="container-wide">
+    <div class="article-layout">
+      <!-- Main Article Column -->
+      <div class="article-main">
+        <!-- Visible Clean Breadcrumb -->
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="/">首页</a>
+          <span class="breadcrumb-sep">/</span>
+          <a href={`/categories/${encodeURIComponent(post.data.category)}/`}>{post.data.category}</a>
+          <span class="breadcrumb-sep">/</span>
+          <span aria-current="page">{post.data.badge}</span>
+        </nav>
+
+        <header class="article-header">
+          <h1 class="article-title">{post.data.title}</h1>
+          <div class="article-meta">
+            <span>
+              发布于 <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+            </span>
+            <span class="article-meta-dot" aria-hidden="true">·</span>
+            <span>约 {metrics.wordsLabel} 字</span>
+            <span class="article-meta-dot" aria-hidden="true">·</span>
+            <span>阅读 {metrics.minutes} 分钟</span>
+            <a
+              href={`/categories/${encodeURIComponent(post.data.category)}/`}
+              class:list={['badge', post.data.badge.includes('核心') ? 'badge-accent' : 'badge-subtle']}
+            >
+              {post.data.category}
+            </a>
+          </div>
+        </header>
+
+        <!-- Mobile Collapsible TOC (Zero overlapping floating chrome) -->
+        {tocHeadings.length > 0 && (
+          <details class="mobile-toc">
+            <summary>
+              <span>文章目录（{tocHeadings.length} 节）</span>
+              <span aria-hidden="true">▾</span>
+            </summary>
+            <div class="mobile-toc-list">
+              <ul class="toc-list">
+                {tocHeadings.map((h) => (
+                  <li>
+                    <a class:list={['toc-link', h.depth === 3 && 'depth-3']} href={`#${h.slug}`}>
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        )}
+
+        <article class="article-paper" data-post-slug={slug} data-checklist-post={isChecklistPost ? 'true' : 'false'}>
+          {post.data.calloutHtml && (
+            <div
+              class:list={['post-callout', post.data.calloutType === 'archive' && 'is-archive']}
+              set:html={post.data.calloutHtml}
+            />
+          )}
+
+          <div class="prose" id="article-prose">
+            <Content />
+          </div>
+
+          {post.data.tags.length > 0 && (
+            <div class="article-tags-row">
+              <div class="rail-tags" style="margin-top:0">
+                {post.data.tags.map((tag) => (
+                  <a class="rail-tag" href={`/tags/${encodeURIComponent(tag)}/`}># {tag}</a>
+                ))}
+              </div>
+              <button
+                type="button"
+                id="copy-article-link"
+                class="code-copy-btn"
+              >
+                复制本文链接
+              </button>
+            </div>
+          )}
+        </article>
+
+        <!-- Text-First 2-Column Related Reading -->
+        {readingCards.length > 0 && (
+          <section class="related-section" aria-label="延伸阅读">
+            <div class="section-head">
+              <span>NEXT &amp; RELATED · 延伸阅读</span>
+              <a href="/wiki/" style="color:var(--accent)">完整实战路线 →</a>
+            </div>
+            <div class="related-grid">
+              {readingCards.map((item) => (
+                <a class="related-card" href={getPostUrl(item.post)}>
+                  <div class="related-label">
+                    {item.label} · {formatDate(item.post.data.date)}
+                  </div>
+                  <div class="related-title">{item.post.data.title}</div>
+                  <div class="related-excerpt">{item.post.data.description}</div>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <!-- Chinese-Localized Waline Comments -->
+        <section class="comments-card" aria-label="文章评论">
+          <div class="comments-head">
+            <h2 class="comments-title">讨论与交流</h2>
+            <span class="mono" style="font-size:0.74rem;color:var(--text-muted)">支持 Markdown 与代码片段</span>
+          </div>
+          <div id="waline-wrap"></div>
+        </section>
+      </div>
+
+      <!-- Sticky Desktop Right Rail -->
+      <aside class="article-rail" aria-label="文章目录与信息">
+        {tocHeadings.length > 0 && (
+          <div>
+            <div class="rail-head">
+              <span>ON THIS PAGE · 目录</span>
+              <span id="reading-progress" class="rail-progress-pct">0%</span>
+            </div>
+            <nav class="toc-nav" aria-label="章节跳转">
+              <ul class="toc-list">
+                {tocHeadings.map((h) => (
+                  <li>
+                    <a
+                      class:list={['toc-link', h.depth === 3 && 'depth-3']}
+                      href={`#${h.slug}`}
+                      data-toc-slug={h.slug}
+                    >
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
+        )}
+
+        <div class="rail-box">
+          <div class="rail-head" style="margin-bottom:6px">
+            <span>COLUMN · 所属专栏</span>
+          </div>
+          <div>
+            本文收录于
+            <a href={`/categories/${encodeURIComponent(post.data.category)}/`} style="color:var(--accent);font-weight:600">
+              {post.data.category}
+            </a>
+            ，建议配合
+            <a href="/wiki/" style="color:var(--accent);font-weight:600">实战路线</a>
+            体系化阅读。
+          </div>
+          {post.data.tags.length > 0 && (
+            <div class="rail-tags">
+              {post.data.tags.map((tag) => (
+                <a class="rail-tag" href={`/tags/${encodeURIComponent(tag)}/`}>#{tag}</a>
+              ))}
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Interactive Article Enhancements (Code Copy, Diagram Zoom, TOC Spy, Checklist, Chinese Waline) -->
+  <script is:inline define:vars={{ walineServerURL: SITE.walineServerURL }}>
+    (() => {
+      const prose = document.getElementById('article-prose');
+      const paper = document.querySelector('.article-paper');
+
+      // 1. Wrap Shiki <pre> blocks with clean IDE language header + Copy button
+      if (prose) {
+        prose.querySelectorAll('pre').forEach((pre) => {
+          if (pre.closest('.code-block-shell')) return;
+          const lang = (pre.getAttribute('data-language') || 'text').toUpperCase();
+          const shell = document.createElement('div');
+          shell.className = 'code-block-shell';
+
+          const header = document.createElement('div');
+          header.className = 'code-block-header';
+          header.innerHTML = `<span>${lang}</span>`;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'code-copy-btn';
+          btn.textContent = '复制';
+          btn.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(pre.innerText || pre.textContent || '');
+              btn.textContent = '已复制 ✓';
+              setTimeout(() => { btn.textContent = '复制'; }, 1500);
+            } catch (_) {
+              btn.textContent = '复制失败';
+            }
+          });
+
+          header.appendChild(btn);
+          pre.parentNode.insertBefore(shell, pre);
+          shell.appendChild(header);
+          shell.appendChild(pre);
+        });
+
+        // 2. Wrap bare <table> in responsive .table-wrap
+        prose.querySelectorAll('table').forEach((tbl) => {
+          if (tbl.closest('.table-wrap')) return;
+          const wrap = document.createElement('div');
+          wrap.className = 'table-wrap';
+          tbl.parentNode.insertBefore(wrap, tbl);
+          wrap.appendChild(tbl);
+        });
+
+        // 3. Add Zoom Lightbox Toolbar to inline SVG architecture diagrams
+        prose.querySelectorAll('figure.ed-diagram').forEach((fig, idx) => {
+          const svg = fig.querySelector('svg');
+          if (!svg) return;
+          const bar = document.createElement('div');
+          bar.className = 'diagram-toolbar';
+          const label = document.createElement('span');
+          label.textContent = `FIG 0${idx + 1} · 架构图（可横向滑动或点击放大）`;
+          const zoomBtn = document.createElement('button');
+          zoomBtn.type = 'button';
+          zoomBtn.className = 'diagram-zoom-btn';
+          zoomBtn.textContent = '放大检视 ⤢';
+          zoomBtn.addEventListener('click', () => {
+            const modal = document.getElementById('diagram-modal');
+            const body = document.getElementById('diagram-modal-body');
+            const title = document.getElementById('diagram-modal-title');
+            if (!modal || !body) return;
+            if (title) title.textContent = fig.getAttribute('aria-label') || `架构图 FIG 0${idx + 1}`;
+            body.innerHTML = svg.outerHTML;
+            modal.classList.add('is-open');
+          });
+          bar.appendChild(label);
+          bar.appendChild(zoomBtn);
+          fig.insertBefore(bar, fig.firstChild);
+        });
+
+        // 4. Interactive Checklist Enhancement on Checklist Posts
+        if (paper && paper.getAttribute('data-checklist-post') === 'true') {
+          const slug = paper.getAttribute('data-post-slug') || 'post';
+          const storeKey = `fsai-check:${slug}`;
+          let saved = {};
+          try { saved = JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch (_) {}
+
+          const firstTable = prose.querySelector('.table-wrap table');
+          if (firstTable) {
+            const rows = Array.from(firstTable.querySelectorAll('tbody tr'));
+            if (rows.length >= 3) {
+              const bar = document.createElement('div');
+              bar.className = 'interactive-checklist-bar';
+              const statusSpan = document.createElement('span');
+              const resetBtn = document.createElement('button');
+              resetBtn.type = 'button';
+              resetBtn.className = 'code-copy-btn';
+              resetBtn.textContent = '重置勾选';
+
+              const updateBar = () => {
+                const done = rows.filter((_, i) => saved[i]).length;
+                statusSpan.textContent = `交互式排查清单 · 已核对 ${done} / ${rows.length} 项（点击任意行勾选，自动保存在本地）`;
+              };
+
+              const headRow = firstTable.querySelector('thead tr');
+              if (headRow) {
+                const th = document.createElement('th');
+                th.textContent = '自检';
+                th.style.width = '48px';
+                headRow.insertBefore(th, headRow.firstChild);
+              }
+
+              rows.forEach((tr, i) => {
+                tr.classList.add('interactive-check-row');
+                const td = document.createElement('td');
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = Boolean(saved[i]);
+                cb.style.accentColor = 'var(--accent)';
+                cb.style.width = '15px';
+                cb.style.height = '15px';
+                cb.setAttribute('aria-label', `标记第 ${i + 1} 项已排查`);
+                tr.classList.toggle('is-checked', cb.checked);
+
+                const toggle = (val) => {
+                  cb.checked = val;
+                  saved[i] = val;
+                  tr.classList.toggle('is-checked', val);
+                  try { localStorage.setItem(storeKey, JSON.stringify(saved)); } catch (_) {}
+                  updateBar();
+                };
+
+                cb.addEventListener('change', (e) => {
+                  e.stopPropagation();
+                  toggle(cb.checked);
+                });
+                tr.addEventListener('click', (e) => {
+                  if (e.target === cb || e.target.tagName === 'A') return;
+                  toggle(!cb.checked);
+                });
+
+                td.appendChild(cb);
+                tr.insertBefore(td, tr.firstChild);
+              });
+
+              resetBtn.addEventListener('click', () => {
+                saved = {};
+                try { localStorage.removeItem(storeKey); } catch (_) {}
+                rows.forEach((tr) => {
+                  const cb = tr.querySelector('input[type="checkbox"]');
+                  if (cb) cb.checked = false;
+                  tr.classList.remove('is-checked');
+                });
+                updateBar();
+              });
+
+              updateBar();
+              bar.appendChild(statusSpan);
+              bar.appendChild(resetBtn);
+              const wrap = firstTable.closest('.table-wrap');
+              if (wrap) wrap.parentNode.insertBefore(bar, wrap);
+            }
+          }
+        }
+      }
+
+      // 5. Copy Article Link
+      const copyLinkBtn = document.getElementById('copy-article-link');
+      if (copyLinkBtn) {
+        copyLinkBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            copyLinkBtn.textContent = '链接已复制 ✓';
+            setTimeout(() => { copyLinkBtn.textContent = '复制本文链接'; }, 1600);
+          } catch (_) {}
+        });
+      }
+
+      // 6. Scroll-Spy TOC + Reading Progress %
+      const tocLinks = Array.from(document.querySelectorAll('[data-toc-slug]'));
+      const progressEl = document.getElementById('reading-progress');
+      const headingEls = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      const onScroll = () => {
+        if (paper && progressEl) {
+          const rect = paper.getBoundingClientRect();
+          const total = Math.max(1, paper.offsetHeight - window.innerHeight * 0.6);
+          const passed = Math.min(total, Math.max(0, -rect.top + 120));
+          progressEl.textContent = `${Math.round((passed / total) * 100)}%`;
+        }
+
+        if (headingEls.length) {
+          let currentId = headingEls[0].id;
+          for (const h of headingEls) {
+            if (h.getBoundingClientRect().top <= 130) {
+              currentId = h.id;
+            } else {
+              break;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('is-active', a.getAttribute('data-toc-slug') === currentId);
+          });
+        }
+      };
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      // 7. Lazy-load Chinese-localized Waline comments when scrolled into view
+      const walineEl = document.getElementById('waline-wrap');
+      if (walineEl && 'IntersectionObserver' in window) {
+        const obs = new IntersectionObserver(
+          (entries) => {
+            if (!entries.some((e) => e.isIntersecting)) return;
+            obs.disconnect();
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = 'https://cdn.jsdelivr.net/npm/@waline/client@3.8.0/dist/waline.min.css';
+            document.head.appendChild(link);
+
+            import('https://cdn.jsdelivr.net/npm/@waline/client@3.8.0/dist/waline.min.js')
+              .then(({ init }) => {
+                init({
+                  el: '#waline-wrap',
+                  serverURL: walineServerURL,
+                  path: window.location.pathname,
+                  lang: 'zh-CN',
+                  dark: 'html[data-theme="dark"]',
+                  imageUploader: false,
+                  search: false,
+                  wordLimit: 1000,
+                  locale: {
+                    nick: '昵称',
+                    mail: '邮箱（选填）',
+                    link: '网址（选填）',
+                    placeholder: '欢迎分享你的生产落地经验或补充讨论（支持 Markdown）...',
+                    sofa: '还没有评论，来写下第一条工程反馈吧。',
+                    submit: '发表评论',
+                  },
+                });
+              })
+              .catch(() => {
+                walineEl.innerHTML = '<p style="font-size:0.86rem;color:var(--text-muted)">评论模块加载受限，欢迎直接通过 GitHub 交流。</p>';
+              });
+          },
+          { rootMargin: '200px' }
+        );
+        obs.observe(walineEl);
+      }
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import pages from '../../data/legacy_pages.json';
+
+const page = pages.about;
+---
+
+<BaseLayout title={page.title} description="关于 FullStack AI：聚焦生产级 AI 应用工程的个人技术博客与核心交付栈。">
+  <div class="container">
+    <header class="page-header">
+      <div class="page-eyebrow">ABOUT · 关于本站</div>
+      <h1 class="page-title">{page.title}</h1>
+      <p class="page-desc">
+        生产级 AI 应用工程 · 记录 Agent、MCP、RAG 与全栈交付中经过线上验证的工程判断。
+      </p>
+    </header>
+
+    <article class="surface-panel">
+      <div class="prose" set:html={page.html} />
+    </article>
+  </div>
+</BaseLayout>

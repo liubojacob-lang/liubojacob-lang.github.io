@@ -1,0 +1,57 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, getAllPosts, getCategoryCounts, getPostUrl } from '../../lib/posts';
+
+const posts = await getAllPosts();
+const categories = getCategoryCounts(posts);
+---
+
+<BaseLayout title="技术专栏与分类" description="按核心技术专栏与归档分类浏览 FullStack AI 全站文章。">
+  <div class="container">
+    <header class="page-header">
+      <div class="page-eyebrow">COLUMNS &amp; CATEGORIES · 技术专栏</div>
+      <h1 class="page-title">技术专栏与分类</h1>
+      <p class="page-desc">
+        全站共 {posts.length} 篇文章，收束为 3 个核心生产专栏与 1 个早期通识归档。
+      </p>
+    </header>
+
+    <div class="roadmap-grid">
+      {categories.map((cat) => {
+        const catPosts = posts.filter((p) => p.data.category === cat.name);
+        const latest = catPosts[0];
+        const isArchive = cat.name === '通识归档';
+        return (
+          <article class="roadmap-card">
+            <div>
+              <div class="roadmap-card-top">
+                <span class:list={['badge', isArchive ? 'badge-subtle' : 'badge-accent']}>
+                  {cat.count} 篇
+                </span>
+                {latest && (
+                  <span class="mono" style="font-size:0.75rem;color:var(--text-muted)">
+                    最近更新 {formatDate(latest.data.date)}
+                  </span>
+                )}
+              </div>
+              <a class="roadmap-card-title" href={`/categories/${encodeURIComponent(cat.name)}/`}>
+                {cat.name}
+              </a>
+              {latest && (
+                <p class="roadmap-card-desc">
+                  最新文章：<a href={getPostUrl(latest)} style="color:var(--accent)">{latest.data.title}</a>
+                </p>
+              )}
+            </div>
+            <div class="roadmap-card-foot">
+              <span>{isArchive ? '早期科普与语法速查' : '生产级实战与工程复盘'}</span>
+              <a href={`/categories/${encodeURIComponent(cat.name)}/`} style="color:var(--accent);font-weight:600">
+                进入专栏 →
+              </a>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </div>
+</BaseLayout>

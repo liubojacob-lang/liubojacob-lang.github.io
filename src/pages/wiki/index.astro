@@ -1,0 +1,166 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  formatDate,
+  getAllPosts,
+  getPostSlug,
+  getPostUrl,
+  getReadingMetrics,
+  ROADMAP_TRACKS,
+} from '../../lib/posts';
+
+const allPosts = await getAllPosts();
+const bySlug = new Map(allPosts.map((p) => [getPostSlug(p), p]));
+const archivedCount = allPosts.filter((p) => !p.data.featured).length;
+const totalRoadmap = ROADMAP_TRACKS.reduce((sum, t) => sum + t.slugs.length, 0);
+const resolvedTracks = ROADMAP_TRACKS.map((track) => ({
+  ...track,
+  posts: track.slugs.map((s) => bySlug.get(s)).filter((p): p is NonNullable<typeof p> => Boolean(p)),
+}));
+---
+
+<BaseLayout
+  title="实战路线"
+  description="按三阶段系统化阅读生产级 AI 应用工程：AI 应用工程核心主轴、AI 研发工作流与 Web 工程底座。"
+>
+  <div class="container">
+    <header class="page-header">
+      <div class="page-eyebrow">CURATED PRACTICE ROADMAP · 三阶段工程路线</div>
+      <h1 class="page-title">实战路线</h1>
+      <p class="page-desc">
+        精选 {totalRoadmap} 篇生产级 AI 应用与 Web 工程底座核心文章，按「应用主轴 → 团队工作流 → 工程底座」编排。支持本地标记已读进度；{archivedCount} 篇早期通识笔记已完整保留于
+        <a href="/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/" style="color:var(--accent);text-decoration:underline;text-underline-offset:3px">通识归档</a>。
+      </p>
+    </header>
+
+    <!-- Local Reading Progress Tracker -->
+    <div class="roadmap-progress-bar">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <span class="mono" style="font-size:0.8rem;font-weight:600;color:var(--text-heading)">
+          阅读进度：<span id="wiki-done-count" style="color:var(--accent)">0</span> / {totalRoadmap} 篇
+        </span>
+        <div class="progress-track" aria-hidden="true">
+          <div id="wiki-progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <a href="#ai-app-track" class="badge badge-subtle">PART I</a>
+        <a href="#ai-workflow-track" class="badge badge-subtle">PART II</a>
+        <a href="#web-foundation-track" class="badge badge-subtle">PART III</a>
+        <button id="wiki-reset-btn" type="button" class="code-copy-btn">重置进度</button>
+      </div>
+    </div>
+
+    {resolvedTracks.map((track, tIdx) => {
+      const posts = track.posts;
+      return (
+        <section class="roadmap-stage" id={track.id}>
+          <div class="stage-header">
+            <div class="stage-heading-group">
+              <span class="stage-label">{track.stage}</span>
+              <h2 class="stage-title">{track.title}</h2>
+            </div>
+            <span class="mono" style="font-size:0.78rem;color:var(--text-muted)">{posts.length} 篇专题</span>
+          </div>
+          <p class="stage-desc">{track.subtitle}</p>
+
+          <div class="roadmap-grid">
+            {posts.map((post, pIdx) => {
+              const slug = getPostSlug(post);
+              const metrics = getReadingMetrics(post);
+              const isCore = post.data.badge.includes('核心');
+              return (
+                <article class="roadmap-card" data-roadmap-card={slug}>
+                  <div>
+                    <div class="roadmap-card-top">
+                      <span class="mono" style="font-size:0.74rem;color:var(--text-muted)">
+                        0{tIdx + 1}.0{pIdx + 1}
+                      </span>
+                      <span class:list={['badge', isCore ? 'badge-accent' : 'badge-subtle']}>
+                        {post.data.badge}
+                      </span>
+                    </div>
+                    <a class="roadmap-card-title" href={getPostUrl(post)}>
+                      {post.data.title}
+                    </a>
+                    <p class="roadmap-card-desc">{post.data.description}</p>
+                  </div>
+
+                  <div class="roadmap-card-foot">
+                    <span>{formatDate(post.data.date)} · {metrics.minutes} 分钟</span>
+                    <button type="button" class="read-toggle-btn" data-read-toggle={slug}>
+                      ○ 标记已读
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      );
+    })}
+
+    <!-- Archive & Extension Note -->
+    <div class="archive-strip">
+      <span>
+        延伸浏览：早期通识科普（{archivedCount} 篇）与配套官方文档工具箱
+      </span>
+      <div class="archive-strip-links">
+        <a href="/resources/">AI 工程师工具箱 →</a>
+        <a href="/series/">专题清单</a>
+        <a href="/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/">通识归档（{archivedCount}）</a>
+        <a href="/archives/">全部归档（{allPosts.length}）</a>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ totalRoadmap }}>
+    (() => {
+      const KEY = 'fsai-wiki-read';
+      let doneSet = new Set();
+      try {
+        doneSet = new Set(JSON.parse(localStorage.getItem(KEY) || '[]'));
+      } catch (_) {}
+
+      const countEl = document.getElementById('wiki-done-count');
+      const fillEl = document.getElementById('wiki-progress-fill');
+
+      const syncUI = () => {
+        document.querySelectorAll('[data-roadmap-card]').forEach((card) => {
+          const slug = card.getAttribute('data-roadmap-card');
+          const done = doneSet.has(slug);
+          card.classList.toggle('is-done', done);
+          const btn = card.querySelector('[data-read-toggle]');
+          if (btn) {
+            btn.classList.toggle('is-done', done);
+            btn.textContent = done ? '✓ 已读' : '○ 标记已读';
+          }
+        });
+        if (countEl) countEl.textContent = String(doneSet.size);
+        if (fillEl) fillEl.style.width = `${Math.round((doneSet.size / Math.max(1, totalRoadmap)) * 100)}%`;
+      };
+
+      document.querySelectorAll('[data-read-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const slug = btn.getAttribute('data-read-toggle');
+          if (!slug) return;
+          if (doneSet.has(slug)) doneSet.delete(slug);
+          else doneSet.add(slug);
+          try { localStorage.setItem(KEY, JSON.stringify([...doneSet])); } catch (_) {}
+          syncUI();
+        });
+      });
+
+      const resetBtn = document.getElementById('wiki-reset-btn');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          doneSet.clear();
+          try { localStorage.removeItem(KEY); } catch (_) {}
+          syncUI();
+        });
+      }
+
+      syncUI();
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,28 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAllPosts, getTagCounts } from '../../lib/posts';
+
+const posts = await getAllPosts();
+const tags = getTagCounts(posts);
+---
+
+<BaseLayout title="标签索引" description="按技术主题标签检索 FullStack AI 全部实战文章。">
+  <div class="container">
+    <header class="page-header">
+      <div class="page-eyebrow">TAGS · 技术标签索引</div>
+      <h1 class="page-title">全部标签</h1>
+      <p class="page-desc">共 {tags.length} 个核心工程标签，点击任意标签查看对应主题文章。</p>
+    </header>
+
+    <div class="surface-panel">
+      <div class="tag-grid">
+        {tags.map((tag) => (
+          <a class="tag-pill" href={`/tags/${encodeURIComponent(tag.name)}/`}>
+            <span># {tag.name}</span>
+            <span class="cnt">{tag.count}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,67 @@
+---
+import { getAllPosts, getCategoryCounts, getTagCounts, SITE } from '../lib/posts';
+
+interface Props {
+  wide?: boolean;
+}
+
+const { wide = false } = Astro.props;
+const posts = await getAllPosts();
+const categories = getCategoryCounts(posts);
+const tags = getTagCounts(posts);
+---
+
+<footer class="site-footer">
+  <div class:list={[wide ? 'container-wide' : 'container', 'footer-inner']}>
+    <div class="mono">
+      &copy; 2026 {SITE.title} · {SITE.subtitle}
+    </div>
+
+    <div class="footer-links">
+      <a href="/wiki/">实战路线</a>
+      <a href="/categories/">分类 ({categories.length})</a>
+      <a href="/tags/">标签 ({tags.length})</a>
+      <a href="/archives/">归档 ({posts.length})</a>
+      <a href="/series/">专题</a>
+      <a href="/link/">友链</a>
+      <a href={SITE.github} target="_blank" rel="noopener">GitHub</a>
+      <a href="/atom.xml">RSS</a>
+
+      <!-- Discreet Accent Color Preset Switcher -->
+      <div class="accent-switcher" role="group" aria-label="切换点睛主题色">
+        <button
+          type="button"
+          class="accent-dot"
+          data-set-accent="terracotta"
+          title="赤陶墨红（默认）"
+          aria-label="赤陶墨红"
+          style="background:#9e361e"
+        ></button>
+        <button
+          type="button"
+          class="accent-dot"
+          data-set-accent="steel"
+          title="沉稳钢蓝"
+          aria-label="沉稳钢蓝"
+          style="background:#1d4e6f"
+        ></button>
+        <button
+          type="button"
+          class="accent-dot"
+          data-set-accent="pine"
+          title="深松翡翠"
+          aria-label="深松翡翠"
+          style="background:#0d7a67"
+        ></button>
+        <button
+          type="button"
+          class="accent-dot"
+          data-set-accent="signal"
+          title="工业信号橙"
+          aria-label="工业信号橙"
+          style="background:#d94e1f"
+        ></button>
+      </div>
+    </div>
+  </div>
+</footer>

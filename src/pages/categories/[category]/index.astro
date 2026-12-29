@@ -1,0 +1,64 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import {
+  formatDate,
+  getAllPosts,
+  getCategoryCounts,
+  getPostUrl,
+  getReadingMetrics,
+  type BlogPost,
+} from '../../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getAllPosts();
+  const categories = getCategoryCounts(posts);
+  return categories.map((cat) => ({
+    params: { category: cat.name },
+    props: {
+      categoryName: cat.name,
+      categoryPosts: posts.filter((p) => p.data.category === cat.name),
+    },
+  }));
+}
+
+interface Props {
+  categoryName: string;
+  categoryPosts: BlogPost[];
+}
+
+const { categoryName, categoryPosts } = Astro.props;
+---
+
+<BaseLayout title={`专栏：${categoryName}`} description={`FullStack AI「${categoryName}」专栏收录的全部 ${categoryPosts.length} 篇文章。`}>
+  <div class="container">
+    <header class="page-header">
+      <div class="page-eyebrow">CATEGORY · 技术专栏</div>
+      <h1 class="page-title">{categoryName}</h1>
+      <p class="page-desc">
+        共收录 {categoryPosts.length} 篇文章 · <a href="/categories/" style="color:var(--accent)">查看全部专栏</a> · <a href="/wiki/" style="color:var(--accent)">按实战路线阅读</a>
+      </p>
+    </header>
+
+    <div class="surface-panel">
+      <ul class="timeline-list">
+        {categoryPosts.map((post) => {
+          const metrics = getReadingMetrics(post);
+          return (
+            <li class="timeline-item">
+              <time class="timeline-date" datetime={post.data.date.toISOString()}>
+                {formatDate(post.data.date)}
+              </time>
+              <div>
+                <a class="timeline-title" href={getPostUrl(post)}>{post.data.title}</a>
+                <p style="margin:4px 0 0;font-size:0.84rem;color:var(--text-secondary);line-height:1.6">
+                  {post.data.description}
+                </p>
+              </div>
+              <span class="badge badge-subtle">{metrics.minutes} 分钟</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </div>
+</BaseLayout>

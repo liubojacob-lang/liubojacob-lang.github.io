@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import { formatDate, getAllPosts, getPostUrl, type BlogPost } from '../../../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getAllPosts();
+  const pairs = new Map<string, BlogPost[]>();
+  for (const post of posts) {
+    const key = formatDate(post.data.date).slice(0, 7);
+    if (!pairs.has(key)) pairs.set(key, []);
+    pairs.get(key)!.push(post);
+  }
+  return [...pairs.entries()].map(([ym, list]) => {
+    const [year, month] = ym.split('-');
+    return {
+      params: { year, month },
+      props: { year, month, monthPosts: list },
+    };
+  });
+}
+
+interface Props {
+  year: string;
+  month: string;
+  monthPosts: BlogPost[];
+}
+
+const { year, month, monthPosts } = Astro.props;
+---
+
+<BaseLayout title={`${year} 年 ${Number(month)} 月归档`} description={`${year} 年 ${Number(month)} 月发布的 ${monthPosts.length} 篇文章。`}>
+  <div class="container">
+    <header class="page-header">
+      <div class="page-eyebrow">ARCHIVE · 月度归档</div>
+      <h1 class="page-title">{year} 年 {Number(month)} 月（{monthPosts.length}）</h1>
+      <p class="page-desc"><a href="/archives/" style="color:var(--accent)">← 返回全部归档</a></p>
+    </header>
+
+    <div class="surface-panel">
+      <ul class="timeline-list">
+        {monthPosts.map((post) => (
+          <li class="timeline-item">
+            <time class="timeline-date" datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+            <a class="timeline-title" href={getPostUrl(post)}>{post.data.title}</a>
+            <span class="badge badge-subtle">{post.data.category}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</BaseLayout>

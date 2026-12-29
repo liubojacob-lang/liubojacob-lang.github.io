@@ -1,0 +1,201 @@
+---
+import { formatDate, getAllPosts, getPostUrl } from '../lib/posts';
+
+const posts = await getAllPosts();
+const searchIndex = posts.map((post) => ({
+  title: post.data.title,
+  description: post.data.description,
+  url: getPostUrl(post),
+  date: formatDate(post.data.date),
+  category: post.data.category,
+  tags: post.data.tags,
+  featured: post.data.featured,
+  badge: post.data.badge,
+}));
+---
+
+<!-- Global Command Palette (⌘K / Ctrl+K) -->
+<div id="cmdk-backdrop" class="cmdk-backdrop" role="dialog" aria-modal="true" aria-label="站内快速检索与命令面板">
+  <div class="cmdk-dialog">
+    <div class="cmdk-head">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted);flex-shrink:0">
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+      <input
+        id="cmdk-input"
+        class="cmdk-input"
+        type="text"
+        placeholder="搜索文章标题、关键词（MCP / RAG / 流式 / Agent）或跳转页面..."
+        autocomplete="off"
+      />
+      <button id="cmdk-close" type="button" class="kbd-chip" style="cursor:pointer">ESC</button>
+    </div>
+    <div id="cmdk-body" class="cmdk-body"></div>
+    <div class="cmdk-foot">
+      <span>全站本地即时索引（{searchIndex.length} 篇）</span>
+      <span>↑↓ 选择 · Enter 跳转 · ESC 关闭</span>
+    </div>
+  </div>
+</div>
+
+<script id="fsai-search-data" type="application/json" set:html={JSON.stringify(searchIndex)} />
+
+<script is:inline>
+  (() => {
+    const backdrop = document.getElementById('cmdk-backdrop');
+    const input = document.getElementById('cmdk-input');
+    const body = document.getElementById('cmdk-body');
+    const closeBtn = document.getElementById('cmdk-close');
+    const dataEl = document.getElementById('fsai-search-data');
+    if (!backdrop || !input || !body) return;
+
+    let postsIndex = [];
+    try {
+      postsIndex = JSON.parse(dataEl ? dataEl.textContent || '[]' : '[]');
+    } catch (_) {
+      postsIndex = [];
+    }
+
+    let selectedIdx = 0;
+    let currentItems = [];
+
+    const QUICK_LINKS = [
+      { type: 'nav', title: '按三阶段实战路线阅读', sub: '/wiki/ · AI 应用工程 / 工作流 / Web 底座', url: '/wiki/' },
+      { type: 'nav', title: 'AI 应用工程师工具箱', sub: '/resources/ · 20 个精选官方技术资源', url: '/resources/' },
+      { type: 'nav', title: '全部文章时间线归档', sub: '/archives/ · 含 14 篇早期通识归档', url: '/archives/' },
+      { type: 'action', title: '切换浅色 / 深色模式', sub: '即时切换阅读主题配色', action: () => {
+        const cur = document.documentElement.getAttribute('data-theme') || 'light';
+        const next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('fsai-theme', next); } catch (_) {}
+        window.dispatchEvent(new CustomEvent('fsai:themechange', { detail: { theme: next } }));
+      }},
+    ];
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function render(query) {
+      const q = (query || '').trim().toLowerCase();
+      const matched = postsIndex.filter((p) => {
+        if (!q) return p.featured;
+        return (
+          p.title.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          (p.tags || []).some((t) => t.toLowerCase().includes(q))
+        );
+      });
+
+      currentItems = [];
+      let html = '';
+
+      if (!q) {
+        html += '<div class="cmdk-group-label">快捷跳转与操作</div>';
+        QUICK_LINKS.forEach((item) => {
+          const idx = currentItems.length;
+          currentItems.push(item);
+          html += `<button type="button" class="cmdk-item" data-cmdk-idx="${idx}">
+            <div class="cmdk-item-top"><span>${escapeHtml(item.title)}</span><span class="mono" style="font-size:0.72rem;color:var(--text-muted)">${item.type === 'action' ? 'ACTION' : 'PAGE'}</span></div>
+            <div class="cmdk-item-sub">${escapeHtml(item.sub)}</div>
+          </button>`;
+        });
+      }
+
+      html += `<div class="cmdk-group-label">${q ? `搜索结果 (${matched.length})` : `精选实战文章 (${matched.length})`}</div>`;
+      if (matched.length === 0) {
+        html += `<div style="padding:24px 12px;text-align:center;font-size:0.86rem;color:var(--text-muted)">未找到包含「${escapeHtml(query)}」的文章</div>`;
+      } else {
+        matched.slice(0, 14).forEach((p) => {
+          const idx = currentItems.length;
+          currentItems.push({ type: 'post', url: p.url });
+          html += `<button type="button" class="cmdk-item" data-cmdk-idx="${idx}">
+            <div class="cmdk-item-top"><span>${escapeHtml(p.title)}</span><span class="mono" style="font-size:0.74rem;color:var(--text-muted);flex-shrink:0">${escapeHtml(p.date)}</span></div>
+            <div class="cmdk-item-sub">${escapeHtml(p.category)} · ${escapeHtml(p.badge)} · ${escapeHtml(p.description.slice(0, 56))}...</div>
+          </button>`;
+        });
+      }
+
+      body.innerHTML = html;
+      selectedIdx = 0;
+      syncSelection();
+
+      body.querySelectorAll('[data-cmdk-idx]').forEach((el) => {
+        el.addEventListener('click', () => runItem(Number(el.getAttribute('data-cmdk-idx'))));
+      });
+    }
+
+    function syncSelection() {
+      body.querySelectorAll('[data-cmdk-idx]').forEach((el) => {
+        const idx = Number(el.getAttribute('data-cmdk-idx'));
+        el.classList.toggle('is-selected', idx === selectedIdx);
+        if (idx === selectedIdx) el.scrollIntoView({ block: 'nearest' });
+      });
+    }
+
+    function runItem(idx) {
+      const item = currentItems[idx];
+      if (!item) return;
+      if (item.action) {
+        item.action();
+        close();
+      } else if (item.url) {
+        window.location.href = item.url;
+      }
+    }
+
+    function open() {
+      backdrop.classList.add('is-open');
+      input.value = '';
+      render('');
+      setTimeout(() => input.focus(), 30);
+    }
+
+    function close() {
+      backdrop.classList.remove('is-open');
+    }
+
+    document.querySelectorAll('[data-open-cmdk]').forEach((btn) => {
+      btn.addEventListener('click', open);
+    });
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) close();
+    });
+    input.addEventListener('input', (e) => render(e.target.value));
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop.classList.contains('is-open')) close();
+        else open();
+        return;
+      }
+      if (!backdrop.classList.contains('is-open')) return;
+      if (e.key === 'Escape') {
+        close();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (currentItems.length) {
+          selectedIdx = (selectedIdx + 1) % currentItems.length;
+          syncSelection();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (currentItems.length) {
+          selectedIdx = (selectedIdx - 1 + currentItems.length) % currentItems.length;
+          syncSelection();
+        }
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        runItem(selectedIdx);
+      }
+    });
+  })();
+</script>

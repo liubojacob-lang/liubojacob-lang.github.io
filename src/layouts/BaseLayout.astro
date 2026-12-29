@@ -1,0 +1,199 @@
+---
+import '../styles/tokens.css';
+import '../styles/global.css';
+import '../styles/prose.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import CommandPalette from '../components/CommandPalette.astro';
+import { SITE } from '../lib/posts';
+
+interface Props {
+  title?: string;
+  description?: string;
+  wide?: boolean;
+  canonicalPath?: string;
+  ogType?: 'website' | 'article';
+  publishedTime?: string;
+  modifiedTime?: string;
+  tags?: string[];
+  jsonLd?: Record<string, unknown>;
+}
+
+const {
+  title,
+  description = SITE.description,
+  wide = false,
+  canonicalPath = Astro.url.pathname,
+  ogType = 'website',
+  publishedTime,
+  modifiedTime,
+  tags = [],
+  jsonLd,
+} = Astro.props;
+
+const fullTitle = title ? `${title} | ${SITE.title}` : `${SITE.title} — ${SITE.subtitle}`;
+const canonicalUrl = new URL(canonicalPath, SITE.url).href;
+
+const defaultJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE.title,
+  url: `${SITE.url}/`,
+  description: SITE.description,
+};
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-accent="terracotta">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE.author} />
+    <meta name="theme-color" content="#faf7f2" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/atom.xml" />
+    <link rel="icon" type="image/svg+xml" href="/img/favicon.svg" />
+    <link rel="shortcut icon" href="/img/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title || SITE.title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:image" content={`${SITE.url}/img/avatar.jpg`} />
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+    {tags.map((tag) => <meta property="article:tag" content={tag} />)}
+
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd || defaultJsonLd)} />
+
+    <!-- Zero-flash Theme & Accent Bootstrap -->
+    <script is:inline>
+      (() => {
+        try {
+          const savedTheme = localStorage.getItem('fsai-theme');
+          const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const theme = savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : (prefersDark ? 'dark' : 'light');
+          document.documentElement.setAttribute('data-theme', theme);
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#131210' : '#faf7f2');
+
+          const savedAccent = localStorage.getItem('fsai-accent');
+          if (savedAccent && ['terracotta', 'steel', 'pine', 'signal'].includes(savedAccent)) {
+            document.documentElement.setAttribute('data-accent', savedAccent);
+          }
+        } catch (_) {}
+      })();
+    </script>
+
+    <!-- Google Analytics -->
+    <script async src={`https://www.googletagmanager.com/gtag/js?id=${SITE.gaId}`}></script>
+    <script is:inline define:vars={{ gaId: SITE.gaId }}>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', gaId);
+    </script>
+  </head>
+  <body>
+    <SiteHeader wide={wide} currentPath={Astro.url.pathname} />
+    <main class="site-main">
+      <slot />
+    </main>
+    <SiteFooter wide={wide} />
+    <CommandPalette />
+
+    <!-- Diagram Zoom Lightbox Modal -->
+    <div id="diagram-modal" class="diagram-modal" role="dialog" aria-modal="true" aria-label="架构图放大检视">
+      <div class="diagram-modal-card">
+        <div class="diagram-modal-head">
+          <span id="diagram-modal-title">架构图检视</span>
+          <button id="diagram-modal-close" type="button" class="code-copy-btn">关闭 ✕</button>
+        </div>
+        <div id="diagram-modal-body" class="diagram-modal-body"></div>
+      </div>
+    </div>
+
+    <script is:inline>
+      (() => {
+        // Theme toggle
+        const applyTheme = (next) => {
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem('fsai-theme', next); } catch (_) {}
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', next === 'dark' ? '#131210' : '#faf7f2');
+          window.dispatchEvent(new CustomEvent('fsai:themechange', { detail: { theme: next } }));
+        };
+
+        document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const current = document.documentElement.getAttribute('data-theme') || 'light';
+            applyTheme(current === 'dark' ? 'light' : 'dark');
+          });
+        });
+
+        // Accent preset switcher (in footer)
+        const syncAccentDots = () => {
+          const active = document.documentElement.getAttribute('data-accent') || 'terracotta';
+          document.querySelectorAll('[data-set-accent]').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-set-accent') === active);
+          });
+        };
+        syncAccentDots();
+
+        document.querySelectorAll('[data-set-accent]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const accent = btn.getAttribute('data-set-accent');
+            if (!accent) return;
+            document.documentElement.setAttribute('data-accent', accent);
+            try { localStorage.setItem('fsai-accent', accent); } catch (_) {}
+            syncAccentDots();
+          });
+        });
+
+        // Mobile Drawer
+        const drawer = document.getElementById('mobile-drawer');
+        const menuBtn = document.getElementById('mobile-menu-btn');
+        if (drawer && menuBtn) {
+          menuBtn.addEventListener('click', () => {
+            const open = drawer.classList.toggle('is-open');
+            menuBtn.setAttribute('aria-expanded', String(open));
+          });
+          drawer.addEventListener('click', (e) => {
+            if (e.target === drawer) {
+              drawer.classList.remove('is-open');
+              menuBtn.setAttribute('aria-expanded', 'false');
+            }
+          });
+        }
+
+        // Diagram modal close
+        const dModal = document.getElementById('diagram-modal');
+        const dClose = document.getElementById('diagram-modal-close');
+        const closeDiagram = () => dModal && dModal.classList.remove('is-open');
+        if (dClose) dClose.addEventListener('click', closeDiagram);
+        if (dModal) {
+          dModal.addEventListener('click', (e) => {
+            if (e.target === dModal) closeDiagram();
+          });
+        }
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') closeDiagram();
+        });
+
+        // Unregister any old Hexo/Butterfly Service Worker cleanly
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then((regs) => {
+            regs.forEach((reg) => reg.unregister());
+          }).catch(() => {});
+        }
+      })();
+    </script>
+  </body>
+</html>

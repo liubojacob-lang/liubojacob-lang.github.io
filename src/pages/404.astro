@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="页面未找到 (404)" description="未能找到您访问的页面，请使用站内搜索或返回首页。">
+  <div class="container" style="padding-top:64px;padding-bottom:64px">
+    <div class="surface-panel" style="text-align:center;padding:56px 28px">
+      <div class="page-eyebrow">ERROR 404 · PAGE NOT FOUND</div>
+      <h1 class="page-title" style="margin-bottom:14px">未找到该页面</h1>
+      <p class="page-desc" style="margin:0 auto 28px">
+        该链接可能已变更或不存在。你可以按 <kbd class="kbd-chip">⌘K</kbd> 直接搜索全站文章，或从下方入口重新开始阅读。
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">
+        <a href="/" class="pillar-btn is-active">返回首页</a>
+        <a href="/wiki/" class="pillar-btn">查看实战路线</a>
+        <button type="button" class="pillar-btn" data-open-cmdk>打开站内搜索</button>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

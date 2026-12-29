@@ -1,0 +1,54 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { formatDate, getAllPosts, getPostUrl, getTagCounts, type BlogPost } from '../../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getAllPosts();
+  const tags = getTagCounts(posts);
+  return tags.map((t) => ({
+    params: { tag: t.name },
+    props: {
+      tagName: t.name,
+      tagPosts: posts.filter((p) => p.data.tags.includes(t.name)),
+    },
+  }));
+}
+
+interface Props {
+  tagName: string;
+  tagPosts: BlogPost[];
+}
+
+const { tagName, tagPosts } = Astro.props;
+---
+
+<BaseLayout title={`标签：${tagName}`} description={`带有「${tagName}」标签的全部 ${tagPosts.length} 篇文章。`}>
+  <div class="container">
+    <header class="page-header">
+      <div class="page-eyebrow">TAG · 主题标签</div>
+      <h1 class="page-title"># {tagName}</h1>
+      <p class="page-desc">
+        共 {tagPosts.length} 篇相关文章 · <a href="/tags/" style="color:var(--accent)">查看全部标签</a>
+      </p>
+    </header>
+
+    <div class="surface-panel">
+      <ul class="timeline-list">
+        {tagPosts.map((post) => (
+          <li class="timeline-item">
+            <time class="timeline-date" datetime={post.data.date.toISOString()}>
+              {formatDate(post.data.date)}
+            </time>
+            <div>
+              <a class="timeline-title" href={getPostUrl(post)}>{post.data.title}</a>
+              <p style="margin:4px 0 0;font-size:0.84rem;color:var(--text-secondary);line-height:1.6">
+                {post.data.description}
+              </p>
+            </div>
+            <span class="badge badge-subtle">{post.data.category}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</BaseLayout>

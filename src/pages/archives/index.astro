@@ -1,0 +1,55 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, getAllPosts, getPostUrl } from '../../lib/posts';
+
+const posts = await getAllPosts();
+const grouped = new Map<string, typeof posts>();
+for (const post of posts) {
+  const ym = formatDate(post.data.date).slice(0, 7);
+  if (!grouped.has(ym)) grouped.set(ym, []);
+  grouped.get(ym)!.push(post);
+}
+const months = [...grouped.entries()];
+---
+
+<BaseLayout title="全部归档" description={`按时间线浏览 FullStack AI 全部 ${posts.length} 篇技术文章与复盘。`}>
+  <div class="container">
+    <header class="page-header">
+      <div class="page-eyebrow">CHRONOLOGICAL ARCHIVE · 时间线归档</div>
+      <h1 class="page-title">全部归档（{posts.length}）</h1>
+      <p class="page-desc">
+        按发布时间倒序排列全站所有文章（含 11 篇精选生产实战与 14 篇早期通识归档）。
+      </p>
+    </header>
+
+    <div class="surface-panel">
+      {months.map(([ym, list]) => {
+        const [y, m] = ym.split('-');
+        return (
+          <section>
+            <h2 class="timeline-year">
+              <a href={`/archives/${y}/${m}/`}>{y} 年 {Number(m)} 月</a>
+              <span class="mono" style="font-size:0.8rem;color:var(--text-muted)">{list.length} 篇</span>
+            </h2>
+            <ul class="timeline-list">
+              {list.map((post) => (
+                <li class="timeline-item">
+                  <time class="timeline-date" datetime={post.data.date.toISOString()}>
+                    {formatDate(post.data.date)}
+                  </time>
+                  <a class="timeline-title" href={getPostUrl(post)}>{post.data.title}</a>
+                  <a
+                    href={`/categories/${encodeURIComponent(post.data.category)}/`}
+                    class:list={['badge', post.data.featured ? 'badge-accent' : 'badge-subtle']}
+                  >
+                    {post.data.category}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  </div>
+</BaseLayout>

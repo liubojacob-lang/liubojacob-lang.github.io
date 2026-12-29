@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { formatDate, getAllPosts, getPostUrl, type BlogPost } from '../../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getAllPosts();
+  const years = [...new Set(posts.map((p) => formatDate(p.data.date).slice(0, 4)))];
+  return years.map((year) => ({
+    params: { year },
+    props: {
+      year,
+      yearPosts: posts.filter((p) => formatDate(p.data.date).startsWith(year)),
+    },
+  }));
+}
+
+interface Props {
+  year: string;
+  yearPosts: BlogPost[];
+}
+
+const { year, yearPosts } = Astro.props;
+---
+
+<BaseLayout title={`${year} 年归档`} description={`${year} 年发布的全部 ${yearPosts.length} 篇文章。`}>
+  <div class="container">
+    <header class="page-header">
+      <div class="page-eyebrow">ARCHIVE · 年度归档</div>
+      <h1 class="page-title">{year} 年归档（{yearPosts.length}）</h1>
+      <p class="page-desc"><a href="/archives/" style="color:var(--accent)">← 返回全部归档</a></p>
+    </header>
+
+    <div class="surface-panel">
+      <ul class="timeline-list">
+        {yearPosts.map((post) => (
+          <li class="timeline-item">
+            <time class="timeline-date" datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+            <a class="timeline-title" href={getPostUrl(post)}>{post.data.title}</a>
+            <span class="badge badge-subtle">{post.data.category}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</BaseLayout>

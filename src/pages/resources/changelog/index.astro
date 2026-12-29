@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import pages from '../../../data/legacy_pages.json';
+
+const page = pages.changelog;
+---
+
+<BaseLayout title={page.title} description="记录技术资源导航页面的结构调整与链接校订。">
+  <div class="container">
+    <header class="page-header">
+      <div class="page-eyebrow">CHANGELOG · 更新日志</div>
+      <h1 class="page-title">{page.title}</h1>
+    </header>
+
+    <article class="surface-panel">
+      <div class="prose" set:html={page.html} />
+    </article>
+  </div>
+</BaseLayout>
