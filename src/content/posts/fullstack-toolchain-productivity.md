@@ -4,14 +4,14 @@ description: "基于 Node.js 与 TypeScript 串联 AI 文档生成、自动化 L
 date: "2026-01-22T04:00:00.000Z"
 updated: "2026-01-29T05:16:36.077Z"
 permalink: "2026/01/22/fullstack-toolchain-productivity"
-category: "AI研发工作流"
-tags: ["AI编程工作流", "工程化", "TypeScript"]
-featured: true
+category: "历史与跨界归档"
+tags: []
+featured: false
 pinned: false
-badge: "工程实验"
+badge: "早期归档"
 words: "4.8k"
 readingTime: 8
-calloutType: "reference"
+calloutType: "archive"
 calloutHtml: "<strong>早期工具链实验记录</strong> · 经过近一年真实仓库磨合后的团队协作规约、<code>AGENTS.md</code> 模板与自动化门禁复盘，推荐阅读《<a href=\"/2026/12/25/ai-coding-workflow-2026-retrospective/\">2026 AI 编程工作流年终复盘</a>》。"
 ---
 

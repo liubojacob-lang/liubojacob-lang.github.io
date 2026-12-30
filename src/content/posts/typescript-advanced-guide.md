@@ -4,15 +4,15 @@ description: "TypeScript完全指南，深入讲解基础类型、接口、类�
 date: "2026-01-20T16:30:00.000Z"
 updated: "2026-01-29T05:17:30.088Z"
 permalink: "2026/01/21/typescript-advanced-guide"
-category: "通识归档"
-tags: ["TypeScript"]
+category: "历史与跨界归档"
+tags: []
 featured: false
 pinned: false
 badge: "早期归档"
 words: "3.1k"
 readingTime: 8
 calloutType: "archive"
-calloutHtml: "<strong>早期通识归档</strong> · 本文为 2026 年 1 月 TypeScript 语法速查笔记，已收纳至 <a href=\"/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/\">通识归档</a>。如需查看 TypeScript 在生产级 AI 应用中的实战用法，请前往 <a href=\"/wiki/\">实战路线</a>。"
+calloutHtml: "<strong>早期通识归档</strong> · 本文为 2026 年 1 月 TypeScript 语法速查笔记，已收纳至 <a href=\"/categories/%E5%8E%86%E5%8F%B2%E4%B8%8E%E8%B7%A8%E7%95%8C%E5%BD%92%E6%A1%A3/\">通识归档</a>。如需查看 TypeScript 在生产级 AI 应用中的实战用法，请前往 <a href=\"/wiki/\">实战路线</a>。"
 ---
 
 ## 前言

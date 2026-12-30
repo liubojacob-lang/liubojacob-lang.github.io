@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
+  ARCHIVE_CATEGORY,
   formatDate,
   getAllPosts,
   getPostSlug,
@@ -21,15 +22,15 @@ const resolvedTracks = ROADMAP_TRACKS.map((track) => ({
 
 <BaseLayout
   title="实战路线"
-  description="按三阶段系统化阅读生产级 AI 应用工程：AI 应用工程核心主轴、AI 研发工作流与 Web 工程底座。"
+  description="生产级 Agent 系统五层架构路线图：L1 执行骨架、L2 上下文与成本、L3 工具契约、L4 检索评测与 L5 流式交付。"
 >
   <div class="container">
     <header class="page-header">
-      <div class="page-eyebrow">CURATED PRACTICE ROADMAP · 三阶段工程路线</div>
-      <h1 class="page-title">实战路线</h1>
+      <div class="page-eyebrow">FIVE-LAYER AGENT ROADMAP · 五层架构路线图</div>
+      <h1 class="page-title">生产级 Agent 系统五层架构路线图</h1>
       <p class="page-desc">
-        精选 {totalRoadmap} 篇生产级 AI 应用与 Web 工程底座核心文章，按「应用主轴 → 团队工作流 → 工程底座」编排。支持本地标记已读进度；{archivedCount} 篇早期通识笔记已完整保留于
-        <a href="/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/" style="color:var(--accent);text-decoration:underline;text-underline-offset:3px">通识归档</a>。
+        按真实生产系统的控制面层次编排 {totalRoadmap} 篇核心实战：从 L1 Harness 执行骨架、L2 上下文预算与记忆，到 L3 MCP 工具契约、L4 RAG 检索评测与 L5 流式交付。支持本地标记已读进度；{archivedCount} 篇早期通识与跨界文章已收敛至
+        <a href={`/categories/${encodeURIComponent(ARCHIVE_CATEGORY)}/`} style="color:var(--accent);text-decoration:underline;text-underline-offset:3px">{ARCHIVE_CATEGORY}</a>。
       </p>
     </header>
 
@@ -43,72 +44,66 @@ const resolvedTracks = ROADMAP_TRACKS.map((track) => ({
           <div id="wiki-progress-fill" class="progress-fill"></div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <a href="#ai-app-track" class="badge badge-subtle">PART I</a>
-        <a href="#ai-workflow-track" class="badge badge-subtle">PART II</a>
-        <a href="#web-foundation-track" class="badge badge-subtle">PART III</a>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        {resolvedTracks.map((track) => (
+          <a href={`#${track.id}`} class="badge badge-subtle">{track.stage}</a>
+        ))}
         <button id="wiki-reset-btn" type="button" class="code-copy-btn">重置进度</button>
       </div>
     </div>
 
-    {resolvedTracks.map((track, tIdx) => {
-      const posts = track.posts;
-      return (
-        <section class="roadmap-stage" id={track.id}>
-          <div class="stage-header">
-            <div class="stage-heading-group">
-              <span class="stage-label">{track.stage}</span>
-              <h2 class="stage-title">{track.title}</h2>
-            </div>
-            <span class="mono" style="font-size:0.78rem;color:var(--text-muted)">{posts.length} 篇专题</span>
+    {resolvedTracks.map((track, tIdx) => (
+      <section class="roadmap-stage" id={track.id}>
+        <div class="stage-header">
+          <div class="stage-heading-group">
+            <span class="stage-label">{track.stage}</span>
+            <h2 class="stage-title">{track.title}</h2>
           </div>
-          <p class="stage-desc">{track.subtitle}</p>
+          <span class="mono" style="font-size:0.78rem;color:var(--text-muted)">{track.posts.length} 篇专题</span>
+        </div>
+        <p class="stage-desc">{track.subtitle}</p>
 
-          <div class="roadmap-grid">
-            {posts.map((post, pIdx) => {
-              const slug = getPostSlug(post);
-              const metrics = getReadingMetrics(post);
-              const isCore = post.data.badge.includes('核心');
-              return (
-                <article class="roadmap-card" data-roadmap-card={slug}>
-                  <div>
-                    <div class="roadmap-card-top">
-                      <span class="mono" style="font-size:0.74rem;color:var(--text-muted)">
-                        0{tIdx + 1}.0{pIdx + 1}
-                      </span>
-                      <span class:list={['badge', isCore ? 'badge-accent' : 'badge-subtle']}>
-                        {post.data.badge}
-                      </span>
-                    </div>
-                    <a class="roadmap-card-title" href={getPostUrl(post)}>
-                      {post.data.title}
-                    </a>
-                    <p class="roadmap-card-desc">{post.data.description}</p>
+        <div class="roadmap-grid">
+          {track.posts.map((post, pIdx) => {
+            const slug = getPostSlug(post);
+            const metrics = getReadingMetrics(post);
+            return (
+              <article class="roadmap-card" data-roadmap-card={slug}>
+                <div>
+                  <div class="roadmap-card-top">
+                    <span class="mono" style="font-size:0.74rem;color:var(--text-muted)">
+                      0{tIdx + 1}.0{pIdx + 1}
+                    </span>
+                    <span class="badge badge-accent">{post.data.badge}</span>
                   </div>
+                  <a class="roadmap-card-title" href={getPostUrl(post)}>
+                    {post.data.title}
+                  </a>
+                  <p class="roadmap-card-desc">{post.data.description}</p>
+                </div>
 
-                  <div class="roadmap-card-foot">
-                    <span>{formatDate(post.data.date)} · {metrics.minutes} 分钟</span>
-                    <button type="button" class="read-toggle-btn" data-read-toggle={slug}>
-                      ○ 标记已读
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      );
-    })}
+                <div class="roadmap-card-foot">
+                  <span>{formatDate(post.data.date)} · {metrics.minutes} 分钟</span>
+                  <button type="button" class="read-toggle-btn" data-read-toggle={slug}>
+                    ○ 标记已读
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    ))}
 
     <!-- Archive & Extension Note -->
     <div class="archive-strip">
       <span>
-        延伸浏览：早期通识科普（{archivedCount} 篇）与配套官方文档工具箱
+        延伸：早期入门笔记与跨界前端文章（{archivedCount} 篇）均保留原链接；每日动态请看工程雷达。
       </span>
       <div class="archive-strip-links">
-        <a href="/resources/">AI 工程师工具箱 →</a>
-        <a href="/series/">专题清单</a>
-        <a href="/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/">通识归档（{archivedCount}）</a>
+        <a href="/radar/">每日工程雷达 →</a>
+        <a href="/resources/">工具箱</a>
+        <a href={`/categories/${encodeURIComponent(ARCHIVE_CATEGORY)}/`}>{ARCHIVE_CATEGORY}（{archivedCount}）</a>
         <a href="/archives/">全部归档（{allPosts.length}）</a>
       </div>
     </div>

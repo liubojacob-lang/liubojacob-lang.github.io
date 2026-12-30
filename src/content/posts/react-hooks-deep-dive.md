@@ -4,7 +4,7 @@ description: "React Hooks完全指南，深入讲解useState、useEffect、useCo
 date: "2026-01-20T15:00:00.000Z"
 updated: "2026-01-29T05:17:24.859Z"
 permalink: "2026/01/20/react-hooks-deep-dive"
-category: "通识归档"
+category: "历史与跨界归档"
 tags: []
 featured: false
 pinned: false
@@ -12,7 +12,7 @@ badge: "早期归档"
 words: "4.5k"
 readingTime: 8
 calloutType: "archive"
-calloutHtml: "<strong>早期通识归档</strong> · 本文为 2026 年 1 月 React 基础速查笔记，已收纳至 <a href=\"/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/\">通识归档</a>。关于 React 在流式 AI 界面中的生产状态管理，请阅读《<a href=\"/2026/12/22/fullstack-ai-streaming-state-management/\">流式输出与前后端状态管理实践</a>》。"
+calloutHtml: "<strong>早期通识归档</strong> · 本文为 2026 年 1 月 React 基础速查笔记，已收纳至 <a href=\"/categories/%E5%8E%86%E5%8F%B2%E4%B8%8E%E8%B7%A8%E7%95%8C%E5%BD%92%E6%A1%A3/\">通识归档</a>。关于 React 在流式 AI 界面中的生产状态管理，请阅读《<a href=\"/2026/12/22/fullstack-ai-streaming-state-management/\">流式输出与前后端状态管理实践</a>》。"
 ---
 
 ## 前言

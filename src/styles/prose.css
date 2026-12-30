@@ -695,6 +695,70 @@ html[data-theme="dark"] .astro-code span {
 }
 
 /* ==========================================================================
+   Key Summary Card (Reading Loop Takeaway Module)
+   ========================================================================== */
+
+.key-summary-card {
+  margin-top: 32px;
+  padding: 20px 24px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-md);
+}
+
+.key-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 11px;
+  margin-bottom: 13px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.key-summary-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.key-summary-count {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.key-summary-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.key-summary-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.91rem;
+  line-height: 1.65;
+  color: var(--text-primary);
+}
+
+.key-summary-num {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
    Clean Text-First Related Reading & Localized Comments
    ========================================================================== */
 

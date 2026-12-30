@@ -3,6 +3,9 @@ name: Deploy FullStack AI to GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    # Daily at 01:00 UTC (09:00 Asia/Shanghai)
+    - cron: '0 1 * * *'
   workflow_dispatch:
 
 permissions:
@@ -29,6 +32,11 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Refresh Engineering & Security Radar data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/fetch-radar.mjs
 
       - name: Build Astro site
         run: npm run build

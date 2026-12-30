@@ -4,13 +4,18 @@ description: "回顾 2026 年在生产项目中重度使用 AI 编程 Agent 的�
 date: "2026-12-25T10:00:00.000Z"
 updated: "2026-12-25T10:00:00.000Z"
 permalink: "2026/12/25/ai-coding-workflow-2026-retrospective"
-category: "AI研发工作流"
-tags: ["AI编程工作流", "AI Agent", "工程化"]
+category: "流式交付与实践"
+tags: ["AI Agent", "Harness工程", "研发实践"]
 featured: true
 pinned: false
-badge: "核心复盘"
+badge: "实践番外"
 words: "3.6k"
 readingTime: 8
+keySummary:
+  - "编码 Agent 的真实提速区间并非直线拉升：常规业务迭代约 1.4~1.8×，高确定性迁移约 2.5~3×，核心状态机仍需工程师主导。"
+  - "对抗上下文退化靠四条纪律：一任务一会话、调研与实现解耦、按检查点提交重置、严格裁剪工具输出日志。"
+  - "将常驻宪法（< 100 行 AGENTS.md）与专项 Skills 分层管理，并把“禁止逃逸注解/类型/Lint/单测”收口为非零退出的硬门禁脚本。"
+  - "产出通胀会把成本转移到 Code Review：强制要求大改动附意图摘要与风险点，人工审查重心聚焦幂等、数据流与架构边界。"
 ---
 
 今年 1 月写那篇 [Claude Code 使用指南](/2026/01/21/claude-code-complete-guide/) 时，我刚把命令行 Agent 接入日常开发，看到它跨文件检索、改代码、补单测，确实上头，字里行间透着“编码瓶颈即将彻底消失”的乐观。

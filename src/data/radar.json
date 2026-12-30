@@ -1,0 +1,486 @@
+{
+  "updatedAt": "2026-12-30T02:06:18.437Z",
+  "sources": [
+    "GitHub Search API",
+    "OSV.dev Security Advisories"
+  ],
+  "repos": [
+    {
+      "fullName": "NousResearch/hermes-agent",
+      "url": "https://github.com/NousResearch/hermes-agent",
+      "description": "The agent that grows with you",
+      "language": "Python",
+      "stars": 277552,
+      "forks": 63830,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "ai",
+        "ai-agent",
+        "ai-agents",
+        "anthropic",
+        "chatgpt"
+      ],
+      "category": "Agent 运行时"
+    },
+    {
+      "fullName": "DietrichGebert/ponytail",
+      "url": "https://github.com/DietrichGebert/ponytail",
+      "description": "Makes your AI agent think like the laziest senior dev in the room. The best code is the code you never wrote.",
+      "language": "JavaScript",
+      "stars": 221943,
+      "forks": 13225,
+      "pushedAt": "2026-12-14",
+      "topics": [
+        "agent-skills",
+        "ai-agents",
+        "claude",
+        "claude-code",
+        "claude-code-plugin"
+      ],
+      "category": "Agent 运行时"
+    },
+    {
+      "fullName": "msitarzewski/agency-agents",
+      "url": "https://github.com/msitarzewski/agency-agents",
+      "description": "A complete AI agency at your fingertips - From frontend wizards to Reddit community ninjas, from whimsy injectors to reality checkers. Each agent is a specialized expert with personality, processes, and proven deliverables.",
+      "language": "Shell",
+      "stars": 178979,
+      "forks": 29247,
+      "pushedAt": "2026-12-29",
+      "topics": [],
+      "category": "Agent 运行时"
+    },
+    {
+      "fullName": "langgenius/dify",
+      "url": "https://github.com/langgenius/dify",
+      "description": "Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-hosted, so teams move from prototype to production without rebuilding the stack.",
+      "language": "Python",
+      "stars": 163957,
+      "forks": 26056,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "agent",
+        "agentic-ai",
+        "agentic-framework",
+        "agentic-workflow",
+        "ai"
+      ],
+      "category": "MCP 生态"
+    },
+    {
+      "fullName": "langflow-ai/langflow",
+      "url": "https://github.com/langflow-ai/langflow",
+      "description": "Langflow is a powerful tool for building and deploying AI-powered agents and workflows.",
+      "language": "Python",
+      "stars": 157587,
+      "forks": 10587,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "agents",
+        "chatgpt",
+        "generative-ai",
+        "large-language-models",
+        "multiagent"
+      ],
+      "category": "Agent 运行时"
+    },
+    {
+      "fullName": "Shubhamsaboo/awesome-llm-apps",
+      "url": "https://github.com/Shubhamsaboo/awesome-llm-apps",
+      "description": "100+ AI Agents, Agent Skills and RAG Apps - Free and Open Source.",
+      "language": "Python",
+      "stars": 149927,
+      "forks": 22166,
+      "pushedAt": "2026-12-28",
+      "topics": [
+        "agents",
+        "llms",
+        "python",
+        "rag"
+      ],
+      "category": "上下文与检索"
+    },
+    {
+      "fullName": "Leonxlnx/taste-skill",
+      "url": "https://github.com/Leonxlnx/taste-skill",
+      "description": "Agent skills that give coding agents taste: art direction, reference images and a browser check instead of generic AI pages",
+      "language": "JavaScript",
+      "stars": 135045,
+      "forks": 9191,
+      "pushedAt": "2026-12-28",
+      "topics": [
+        "agent-skills",
+        "ai-agents",
+        "anti-slop",
+        "claude-code",
+        "codex"
+      ],
+      "category": "Agent 运行时"
+    },
+    {
+      "fullName": "pbakaus/impeccable",
+      "url": "https://github.com/pbakaus/impeccable",
+      "description": "The design vocabulary for your coding agent. Steer with polish and bolder, review with critique and audit, catch AI slop before it ships.",
+      "language": "Rust",
+      "stars": 133076,
+      "forks": 8152,
+      "pushedAt": "2026-12-29",
+      "topics": [
+        "agent-skills",
+        "ai",
+        "anti-slop",
+        "design",
+        "slop"
+      ],
+      "category": "Agent 运行时"
+    },
+    {
+      "fullName": "HKUDS/nanobot",
+      "url": "https://github.com/HKUDS/nanobot",
+      "description": "Your lightweight open-source personal agent.",
+      "language": "Python",
+      "stars": 51083,
+      "forks": 8869,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "agent-framework",
+        "ai-agent",
+        "ai-agents",
+        "chatbot",
+        "chatops"
+      ],
+      "category": "MCP 生态"
+    },
+    {
+      "fullName": "DeusData/codebase-memory-mcp",
+      "url": "https://github.com/DeusData/codebase-memory-mcp",
+      "description": "Local code intelligence for developers and AI agents. Connect code, docs and infrastructure in a persistent graph, with CBM Lens, MCP tools, agent integrations and change-aware test selection.",
+      "language": "C",
+      "stars": 50476,
+      "forks": 4207,
+      "pushedAt": "2026-12-27",
+      "topics": [
+        "aider",
+        "ast",
+        "claude-code",
+        "code-analysis",
+        "code-intelligence"
+      ],
+      "category": "MCP 生态"
+    },
+    {
+      "fullName": "ifixai-ai/iFixAi",
+      "url": "https://github.com/ifixai-ai/iFixAi",
+      "description": "Independent Auditing of AI Agents. Run by human or the agent itself, to answer the most crucial question in the AI Agent Economy. Is the agent doing what is supposed to do? With iFixAi you can have this answer in less than 120 seconds.",
+      "language": "Python",
+      "stars": 47304,
+      "forks": 1868,
+      "pushedAt": "2026-12-24",
+      "topics": [
+        "agent-evaluation",
+        "ai",
+        "ai-alignment",
+        "ai-evaluation",
+        "ai-governance"
+      ],
+      "category": "评测与可观测"
+    },
+    {
+      "fullName": "ahujasid/mcp-for-blender",
+      "url": "https://github.com/ahujasid/mcp-for-blender",
+      "description": "Community plugin to control Blender 3D with any LLM of your choice. Not affiliated with the official Blender Foundation.",
+      "language": "Python",
+      "stars": 42440,
+      "forks": 4038,
+      "pushedAt": "2026-12-29",
+      "topics": [
+        "3d-modeling",
+        "ai",
+        "blender",
+        "blender-addon",
+        "blender-mcp"
+      ],
+      "category": "MCP 生态"
+    },
+    {
+      "fullName": "langfuse/langfuse",
+      "url": "https://github.com/langfuse/langfuse",
+      "description": "🪢 Open source AI engineering platform: AI Gateway, agent observability, evals, and prompt/skill management, built on OpenTelemetry. One open platform for every AI call and every agent. Self-host or use Langfuse Cloud.",
+      "language": "TypeScript",
+      "stars": 39201,
+      "forks": 4558,
+      "pushedAt": "2026-12-29",
+      "topics": [
+        "ai-gateway",
+        "analytics",
+        "evaluation",
+        "gateway",
+        "langchain"
+      ],
+      "category": "评测与可观测"
+    },
+    {
+      "fullName": "mlflow/mlflow",
+      "url": "https://github.com/mlflow/mlflow",
+      "description": "The open source AI engineering platform for agents, LLMs, and ML models. MLflow enables teams of all sizes to debug, evaluate, monitor, and optimize production-quality AI applications while controlling costs and managing access to models and data.",
+      "language": "Python",
+      "stars": 30864,
+      "forks": 6871,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "agentops",
+        "agents",
+        "ai",
+        "ai-governance",
+        "apache-spark"
+      ],
+      "category": "评测与可观测"
+    },
+    {
+      "fullName": "jub0t/Concat",
+      "url": "https://github.com/jub0t/Concat",
+      "description": "The open-source CapCut alternative (with MCP).",
+      "language": "Rust",
+      "stars": 30448,
+      "forks": 3708,
+      "pushedAt": "2026-12-29",
+      "topics": [
+        "ffmpeg",
+        "free-video-editor",
+        "model-context-protocol",
+        "non-linear-editor",
+        "offline-first"
+      ],
+      "category": "MCP 生态"
+    },
+    {
+      "fullName": "PrefectHQ/fastmcp",
+      "url": "https://github.com/PrefectHQ/fastmcp",
+      "description": "🚀 The fast, Pythonic way to build MCP servers and clients.",
+      "language": "Python",
+      "stars": 29175,
+      "forks": 2863,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "agents",
+        "fastmcp",
+        "llms",
+        "mcp",
+        "mcp-clients"
+      ],
+      "category": "MCP 生态"
+    },
+    {
+      "fullName": "promptfoo/promptfoo",
+      "url": "https://github.com/promptfoo/promptfoo",
+      "description": "Test your prompts, agents, and RAGs. Red teaming/pentesting/vulnerability scanning for AI. Compare performance of GPT, Claude, Gemini, DeepSeek, and more. Simple declarative configs with command line and CI/CD integration.  Used by OpenAI and Anthropic.",
+      "language": "TypeScript",
+      "stars": 29019,
+      "forks": 3212,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "ci",
+        "ci-cd",
+        "cicd",
+        "evaluation",
+        "evaluation-framework"
+      ],
+      "category": "评测与可观测"
+    },
+    {
+      "fullName": "xerj-org/xerj",
+      "url": "https://github.com/xerj-org/xerj",
+      "description": "AI search engine and MCP server for bots and agents. One Rust binary indexes code, docs, logs, JSONL/CSV and PDFs for BM25 full-text, vector and hybrid search, code search without grep, agent memory and RAG. Elasticsearch-compatible API; Corpus Hub serves hundreds of reference memory corpora.",
+      "language": "Rust",
+      "stars": 28076,
+      "forks": 1356,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "agent-memory",
+        "ai-agents",
+        "bm25",
+        "claude-code",
+        "cli"
+      ],
+      "category": "MCP 生态"
+    }
+  ],
+  "advisories": [
+    {
+      "id": "GHSA-qx49-fqc8-xw99",
+      "cve": "CVE-2026-115563",
+      "packageName": "mcp",
+      "ecosystem": "PyPI",
+      "severity": "HIGH",
+      "summary": "Model Context Protocol Python SDK: OAuth client could send credentials to an authorization server chosen by the MCP server",
+      "fixedVersion": "2.2.0",
+      "published": "2026-11-19",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-115563"
+    },
+    {
+      "id": "GHSA-3fx2-cqw9-xr3c",
+      "cve": "CVE-2026-118667",
+      "packageName": "langgraph",
+      "ecosystem": "PyPI",
+      "severity": "MODERATE",
+      "summary": "LangGraph: Unencoded identifiers in LangGraph SDK v3 streaming can redirect authenticated GET requests",
+      "fixedVersion": "1.2.14",
+      "published": "2026-10-28",
+      "url": "https://github.com/advisories/GHSA-3fx2-cqw9-xr3c"
+    },
+    {
+      "id": "GHSA-5h93-6whr-6q8j",
+      "cve": "CVE-2026-116685",
+      "packageName": "mcp",
+      "ecosystem": "PyPI",
+      "severity": "MODERATE",
+      "summary": "Model Context Protocol Python SDK: HTTP client transports followed cross-origin redirects carrying custom headers and bodies",
+      "fixedVersion": "2.2.0",
+      "published": "2026-10-27",
+      "url": "https://github.com/advisories/GHSA-5h93-6whr-6q8j"
+    },
+    {
+      "id": "GHSA-7hp6-4w63-5g45",
+      "cve": "CVE-2026-114612",
+      "packageName": "litellm",
+      "ecosystem": "PyPI",
+      "severity": "HIGH",
+      "summary": "LiteLLM: Privilege Escalation to Proxy Admin via Cross-Domain Reuse of the Salt Key",
+      "fixedVersion": "1.100.4",
+      "published": "2026-10-27",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-114612"
+    },
+    {
+      "id": "GHSA-f897-62hf-6gxq",
+      "cve": "CVE-2026-160880",
+      "packageName": "@modelcontextprotocol/sdk",
+      "ecosystem": "npm",
+      "severity": "HIGH",
+      "summary": "MCP TypeScript SDK: HTTP server transports and handlers did not limit request body size or JSON-RPC batch length",
+      "fixedVersion": "1.30.1",
+      "published": "2026-10-27",
+      "url": "https://github.com/advisories/GHSA-f897-62hf-6gxq"
+    },
+    {
+      "id": "GHSA-g5ff-637f-6q2m",
+      "cve": "CVE-2026-145673",
+      "packageName": "litellm",
+      "ecosystem": "PyPI",
+      "severity": "HIGH",
+      "summary": "LiteLLM: internal_user_viewer arbitrary local file read via `vertex_ai_credentials`",
+      "fixedVersion": "1.95.0",
+      "published": "2026-10-27",
+      "url": "https://github.com/advisories/GHSA-g5ff-637f-6q2m"
+    },
+    {
+      "id": "GHSA-hhww-mrg2-969h",
+      "cve": "CVE-2026-145674",
+      "packageName": "litellm",
+      "ecosystem": "PyPI",
+      "severity": "MODERATE",
+      "summary": "LiteLLM vulnerable to reflected XSS in /sso/debug/callback",
+      "fixedVersion": "1.85.0",
+      "published": "2026-10-27",
+      "url": "https://github.com/advisories/GHSA-hhww-mrg2-969h"
+    },
+    {
+      "id": "GHSA-rwrf-2pqf-9j8j",
+      "cve": "CVE-2026-116686",
+      "packageName": "mcp",
+      "ecosystem": "PyPI",
+      "severity": "MODERATE",
+      "summary": "Model Context Protocol Python SDK: Client fetched server-chosen $ref URLs while validating tool results against output schemas",
+      "fixedVersion": "2.2.0",
+      "published": "2026-10-27",
+      "url": "https://github.com/advisories/GHSA-rwrf-2pqf-9j8j"
+    },
+    {
+      "id": "GHSA-w4fh-qvv9-3v23",
+      "cve": "CVE-2026-116684",
+      "packageName": "mcp",
+      "ecosystem": "PyPI",
+      "severity": "MODERATE",
+      "summary": "Model Context Protocol Python SDK: Server bearer-token authentication accepts tokens issued for a different resource server",
+      "fixedVersion": "2.2.0",
+      "published": "2026-10-27",
+      "url": "https://github.com/advisories/GHSA-w4fh-qvv9-3v23"
+    },
+    {
+      "id": "GHSA-22jm-h49p-29qw",
+      "cve": "CVE-2026-111767",
+      "packageName": "@modelcontextprotocol/sdk",
+      "ecosystem": "npm",
+      "severity": "HIGH",
+      "summary": "MCP TypeScript SDK: Experimental tasks were not tied to the session that created them",
+      "fixedVersion": "1.32.0",
+      "published": "2026-10-20",
+      "url": "https://github.com/advisories/GHSA-22jm-h49p-29qw"
+    },
+    {
+      "id": "GHSA-46jr-4wx8-v453",
+      "cve": "CVE-2026-111768",
+      "packageName": "@modelcontextprotocol/sdk",
+      "ecosystem": "npm",
+      "severity": "HIGH",
+      "summary": "MCP TypeScript SDK: One HTTP request within the default size limit could exhaust server memory during validation",
+      "fixedVersion": "1.32.0",
+      "published": "2026-10-20",
+      "url": "https://github.com/advisories/GHSA-46jr-4wx8-v453"
+    },
+    {
+      "id": "GHSA-6prh-2h8m-c8cw",
+      "cve": "CVE-2026-111769",
+      "packageName": "@modelcontextprotocol/sdk",
+      "ecosystem": "npm",
+      "severity": "MODERATE",
+      "summary": "MCP TypeScript client SDK: HTTP client transports and OAuth requests followed cross-origin redirects and re-sent custom headers and request bodies",
+      "fixedVersion": "1.32.0",
+      "published": "2026-10-20",
+      "url": "https://github.com/advisories/GHSA-6prh-2h8m-c8cw"
+    },
+    {
+      "id": "GHSA-rvq5-wwqv-78pq",
+      "cve": "CVE-2026-111771",
+      "packageName": "@modelcontextprotocol/sdk",
+      "ecosystem": "npm",
+      "severity": "MODERATE",
+      "summary": "MCP TypeScript SDK: Server bearer authentication accepted tokens issued for another service",
+      "fixedVersion": "1.32.0",
+      "published": "2026-10-20",
+      "url": "https://github.com/advisories/GHSA-rvq5-wwqv-78pq"
+    },
+    {
+      "id": "GHSA-84m7-p3x7-pcfv",
+      "cve": "CVE-2026-59951",
+      "packageName": "mcp",
+      "ecosystem": "PyPI",
+      "severity": "MODERATE",
+      "summary": "MCP Python SDK: Unbounded Session Accumulation in StreamableHTTP Transport Enables Resource Exhaustion",
+      "fixedVersion": "1.30.0",
+      "published": "2026-10-15",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-59951"
+    },
+    {
+      "id": "GHSA-6qxp-vccf-f47h",
+      "cve": "CVE-2026-104850",
+      "packageName": "@modelcontextprotocol/sdk",
+      "ecosystem": "npm",
+      "severity": "HIGH",
+      "summary": "MCP TypeScript SDK: OAuth client could send credentials to an authorization server chosen by the MCP server",
+      "fixedVersion": "1.31.0",
+      "published": "2026-10-06",
+      "url": "https://github.com/advisories/GHSA-6qxp-vccf-f47h"
+    },
+    {
+      "id": "PYSEC-2026-4066",
+      "cve": "CVE-2026-84377",
+      "packageName": "litellm",
+      "ecosystem": "PyPI",
+      "severity": "HIGH",
+      "summary": "LiteLLM: Authenticated SSRF and provider-credential exfiltration via unvalidated request-body routing parameters",
+      "fixedVersion": "1.88.6",
+      "published": "2026-10-01",
+      "url": "https://github.com/advisories/GHSA-3cv6-jpf6-8222"
+    }
+  ]
+}

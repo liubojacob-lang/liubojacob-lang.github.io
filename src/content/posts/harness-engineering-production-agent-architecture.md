@@ -4,16 +4,21 @@ description: "2026 年生产级 AI 应用的分水岭不再是换更贵的基座
 date: "2026-12-29T10:00:00.000Z"
 updated: "2026-12-29T10:00:00.000Z"
 permalink: "2026/12/29/harness-engineering-production-agent-architecture"
-category: "AI应用工程"
-tags: ["AI Agent", "架构设计", "工程化"]
+category: "Agent控制面与上下文"
+tags: ["AI Agent", "Harness工程", "架构设计"]
 featured: true
 pinned: true
-badge: "核心实战"
+badge: "L1 执行骨架"
 hasChecklist: true
 keyPoints:
   - "模型能力趋同后，Harness 骨架决定了 10%+ 的任务成功率与线上成本上限"
   - "拆解工具裁剪、死循环熔断、确定性验证与高危写操作审批（HITL）五层控制面"
   - "区分“临时补偿脚手架”与“长期架构底座”，附生产级 TypeScript 有界执行循环"
+keySummary:
+  - "基座模型决定智能下限，包裹在外的 Harness（工具裁剪、预算熔断、确定性验证、审批与追踪）才决定生产上限。"
+  - "架构评审必须区分“可卸载的模型补偿脚手架”与“长期保留的控制面底座”，每次模型升级都要跑消融精简。"
+  - "用规范化参数哈希检测批量工具死循环，对不可逆写操作在应用层强拦截落库 Checkpoint，并给只读工具施加独立超时与输出截断。"
+  - "离线评测应测 Model + Harness 联合系统的轨迹步数、成本与对抗注入拦截率，而非裸测题库准确率。"
 ---
 
 过去一年里，许多团队在落地 AI Agent 时反复陷入同一个循环：Demo 演示惊艳，一接真实业务就频频出现死循环调用工具、越权改数据、长任务跑偏、账单失控。第一反应往往是“等下一代模型发布”或“切到最贵的旗舰推理模型”，结果模型换了三轮，线上可用率依然卡在 65% 上不去。
@@ -76,8 +81,8 @@ keyPoints:
     <text x="666" y="149" text-anchor="middle" font-size="11" fill="var(--ed-text-muted, #78736a)">未通过则回传可恢复错误</text>
     <!-- HITL Interrupt Branch -->
     <rect x="390" y="190" width="358" height="46" rx="7" fill="var(--ed-surface, #ffffff)" stroke="var(--ed-accent, #9e361e)" stroke-width="1.2" stroke-dasharray="4 3"/>
-    <text x="408" y="218" font-size="12" font-weight="600" fill="var(--ed-accent, #9e361e)">高危写操作拦截（HITL）</text>
-    <text x="562" y="218" font-size="11" fill="var(--ed-text-secondary, #4e545e)">持久化 Checkpoint → 人工审批 → 断点恢复</text>
+    <text x="404" y="218" font-size="11.5" font-weight="600" fill="var(--ed-accent, #9e361e)">高危写操作拦截（HITL）</text>
+    <text x="734" y="218" text-anchor="end" font-size="10.5" fill="var(--ed-text-secondary, #4e545e)">Checkpoint 挂起 → 审批 → 断点恢复</text>
     <!-- Bottom Telemetry Bar -->
     <rect x="14" y="264" width="752" height="42" rx="8" fill="var(--ed-surface-subtle, #f3eee5)" stroke="var(--ed-border-strong, #c9bfa9)" stroke-width="1.1"/>
     <text x="32" y="290" font-size="12" font-weight="600" fill="var(--ed-text, #1b1d21)">05 · 轨迹可观测与离线回归底座</text>
@@ -132,6 +137,12 @@ export interface HarnessTool<TInput = unknown> {
   execute: (input: TInput, ctx: ExecutionContext) => Promise<string>;
 }
 
+export interface ToolCallSpec {
+  id: string;
+  name: string;
+  args: unknown;
+}
+
 export interface ExecutionContext {
   traceId: string;
   tenantId: string;
@@ -151,6 +162,7 @@ export interface HarnessOptions {
   maxTotalTokens: number;
   maxToolOutputChars: number;
   maxConsecutiveRepeats: number;
+  toolTimeoutMs: number;
   tools: Map<string, HarnessTool>;
   callModel: (
     messages: Array<{ role: string; content: string }>,
@@ -158,15 +170,36 @@ export interface HarnessOptions {
   ) => Promise<{
     tokensUsed: number;
     finalAnswer?: string;
-    toolCall?: { name: string; args: unknown };
+    toolCalls?: ToolCallSpec[];
   }>;
   verifyFinalAnswer: (answer: string) => { ok: true } | { ok: false; reason: string };
   saveCheckpoint: (payload: unknown) => Promise<string>;
 }
 
-function fingerprintToolCall(name: string, args: unknown): string {
-  const normalized = JSON.stringify(args ?? {});
-  return crypto.createHash('sha256').update(`${name}:${normalized}`).digest('hex').slice(0, 12);
+/** 键顺序无关的规范化序列化，防止 {a:1,b:2} 与 {b:2,a:1} 绕过死循环指纹检测 */
+function canonicalStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value) ?? 'null';
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => canonicalStringify(item)).join(',')}]`;
+  }
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalStringify(obj[k])}`).join(',')}}`;
+}
+
+function fingerprintBatch(calls: ToolCallSpec[]): string {
+  const sig = calls
+    .map((c) => `${c.name}:${canonicalStringify(c.args ?? {})}`)
+    .sort()
+    .join('|');
+  return crypto.createHash('sha256').update(sig).digest('hex').slice(0, 16);
+}
+
+function truncateOutput(raw: string, maxChars: number): string {
+  if (raw.length <= maxChars) return raw;
+  return `${raw.slice(0, maxChars)}\n...[TRUNCATED: 请缩小查询过滤条件]`;
 }
 
 export async function runBoundedAgent(
@@ -190,8 +223,10 @@ export async function runBoundedAgent(
     const turn = await opts.callModel(messages, ctx.signal);
     totalTokens += turn.tokensUsed;
 
+    const batch = turn.toolCalls ?? [];
+
     // 1. 模型给出最终答案时，不直接信任，先过确定性硬门禁
-    if (turn.finalAnswer && !turn.toolCall) {
+    if (turn.finalAnswer && batch.length === 0) {
       const check = opts.verifyFinalAnswer(turn.finalAnswer);
       if (check.ok) {
         return {
@@ -201,7 +236,6 @@ export async function runBoundedAgent(
           totalTokens,
         };
       }
-      // 校验未通过：把明确、可操作的纠错信号回灌给模型
       messages.push({ role: 'assistant', content: turn.finalAnswer });
       messages.push({
         role: 'user',
@@ -210,33 +244,27 @@ export async function runBoundedAgent(
       continue;
     }
 
-    if (!turn.toolCall) continue;
+    if (batch.length === 0) continue;
 
-    // 2. 死循环检测：连续重复调用同一工具与参数立即熔断
-    const fp = fingerprintToolCall(turn.toolCall.name, turn.toolCall.args);
+    // 2. 死循环检测：对整批工具调用计算键顺序无关指纹
+    const fp = fingerprintBatch(batch);
     repeatCount = fp === lastFingerprint ? repeatCount + 1 : 1;
     lastFingerprint = fp;
     if (repeatCount >= opts.maxConsecutiveRepeats) {
       return { status: 'aborted_loop', stepsUsed: step, totalTokens };
     }
 
-    const tool = opts.tools.get(turn.toolCall.name);
-    if (!tool) {
-      messages.push({
-        role: 'user',
-        content: `[TOOL_ERROR] 未知工具 ${turn.toolCall.name}，仅允许调用当前已授权工具。`,
-      });
-      continue;
-    }
-
-    // 3. 高危写操作：在应用层强拦截，持久化 Checkpoint 等待人工审批
-    if (tool.risk === 'write_irreversible') {
+    // 3. 只要批次中任意一个工具涉及不可逆写操作，整体拦截并落库 Checkpoint 等待人工审批
+    const hasIrreversibleWrite = batch.some(
+      (call) => opts.tools.get(call.name)?.risk === 'write_irreversible'
+    );
+    if (hasIrreversibleWrite) {
       const checkpointId = await opts.saveCheckpoint({
         traceId: ctx.traceId,
         tenantId: ctx.tenantId,
         step,
         messages,
-        pendingToolCall: turn.toolCall,
+        pendingToolCalls: batch,
       });
       return {
         status: 'awaiting_approval',
@@ -246,29 +274,40 @@ export async function runBoundedAgent(
       };
     }
 
-    // 4. 只读工具执行 + 输出硬截断，防止大响应撑爆后续推理窗口
-    const rawOutput = await tool.execute(turn.toolCall.args, ctx);
-    const safeOutput =
-      rawOutput.length > opts.maxToolOutputChars
-        ? `${rawOutput.slice(0, opts.maxToolOutputChars)}\n...[TRUNCATED: 请缩小查询过滤条件]`
-        : rawOutput;
+    // 4. 只读工具并行执行 + 单工具独立超时熔断 + 输出硬截断
+    const results = await Promise.all(
+      batch.map(async (call) => {
+        const tool = opts.tools.get(call.name);
+        if (!tool) {
+          return `[TOOL_ERROR:${call.id}] 未知工具 ${call.name}，仅允许调用当前已授权工具。`;
+        }
+        const toolSignal = AbortSignal.any([
+          ctx.signal,
+          AbortSignal.timeout(opts.toolTimeoutMs),
+        ]);
+        try {
+          const rawOutput = await tool.execute(call.args, { ...ctx, signal: toolSignal });
+          return `[TOOL_RESULT:${tool.name}:${call.id}]\n${truncateOutput(rawOutput, opts.maxToolOutputChars)}`;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          return `[TOOL_ERROR:${tool.name}:${call.id}] 调用失败或超时：${msg}。请调整参数或换用其他手段。`;
+        }
+      })
+    );
 
-    messages.push({
-      role: 'user',
-      content: `[TOOL_RESULT:${tool.name}]\n${safeOutput}`,
-    });
+    messages.push({ role: 'user', content: results.join('\n\n') });
   }
 
   return { status: 'aborted_budget', stepsUsed: opts.maxSteps, totalTokens };
 }
 ```
 
-这段不到 120 行的骨架已经能挡掉生产环境 80% 以上的典型事故：
+这段不到 180 行的骨架已经能挡掉生产环境 80% 以上的典型事故：
 
 - **预算兜底**：`maxSteps` 与 `maxTotalTokens` 双闸门保证任意异常流量都不会把账单打穿；
-- **死循环熔断**：参数指纹检测一旦发现模型连续原地打转，立刻终止并交由上层降级或提示用户补充信息；
-- **审批与状态解耦**：高危写操作不会在 Prompt 里“恳请模型先问用户”，而是由 Harness 直接落库 `Checkpoint` 并中断循环，等前端审批按钮通过后凭 `checkpointId` 恢复执行；
-- **硬验证闭环**：把格式、字段完整性、引用编号校验写进 `verifyFinalAnswer`，把“概率输出”收敛成“确定性交付”。
+- **死循环熔断**：基于键顺序无关的 Canonical JSON 对整批工具调用计算指纹，防止参数键重排绕过检测；
+- **批级审批与状态解耦**：只要并发批次里含任意不可逆写操作，Harness 直接整体拦截并落库 `Checkpoint` 中断循环，避免部分执行写副作用，等审批通过后凭 `checkpointId` 恢复；
+- **并行只读与超时隔离**：只读工具通过 `Promise.all` 并行执行，并用 `AbortSignal.any` 叠加单工具独立超时与硬截断，配合 `verifyFinalAnswer` 把概率输出收敛为确定性交付。
 
 ## 五、离线评测要测整个 Harness，而不是裸测模型
 

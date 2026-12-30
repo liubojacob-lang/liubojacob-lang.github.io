@@ -4,7 +4,7 @@ description: "2026年AI核心能力蓝图，深入剖析AI从效率工具到协�
 date: "2026-01-23T07:00:00.000Z"
 updated: "2026-01-29T05:13:12.007Z"
 permalink: "2026/01/23/2026-ai-core-capabilities-blueprint"
-category: "通识归档"
+category: "历史与跨界归档"
 tags: []
 featured: false
 pinned: false
@@ -12,7 +12,7 @@ badge: "早期归档"
 words: "2.2k"
 readingTime: 8
 calloutType: "archive"
-calloutHtml: "<strong>早期通识归档</strong> · 本文为 2026 年 1 月早期概念蓝图笔记，已收纳至 <a href=\"/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/\">通识归档</a>。如需面向生产的架构与代码实践，请前往 <a href=\"/wiki/\">实战路线</a>。"
+calloutHtml: "<strong>早期通识归档</strong> · 本文为 2026 年 1 月早期概念蓝图笔记，已收纳至 <a href=\"/categories/%E5%8E%86%E5%8F%B2%E4%B8%8E%E8%B7%A8%E7%95%8C%E5%BD%92%E6%A1%A3/\">通识归档</a>。如需面向生产的架构与代码实践，请前往 <a href=\"/wiki/\">实战路线</a>。"
 ---
 
 ## 引言

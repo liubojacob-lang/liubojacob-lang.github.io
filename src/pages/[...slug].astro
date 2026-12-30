@@ -14,15 +14,21 @@ import {
 
 export async function getStaticPaths() {
   const posts = await getAllPosts();
-  return posts.map((post, idx) => ({
-    params: { slug: post.data.permalink },
-    props: {
-      post,
-      prevPost: posts[idx + 1] || null,
-      nextPost: posts[idx - 1] || null,
-      relatedPosts: getRelatedPosts(post, posts, 2),
-    },
-  }));
+  const featuredPosts = posts.filter((p) => p.data.featured);
+  const archivedPosts = posts.filter((p) => !p.data.featured);
+  return posts.map((post) => {
+    const pool = post.data.featured ? featuredPosts : archivedPosts;
+    const poolIdx = pool.findIndex((p) => p.data.permalink === post.data.permalink);
+    return {
+      params: { slug: post.data.permalink },
+      props: {
+        post,
+        prevPost: poolIdx >= 0 ? pool[poolIdx + 1] || null : null,
+        nextPost: poolIdx > 0 ? pool[poolIdx - 1] || null : null,
+        relatedPosts: getRelatedPosts(post, posts, 2),
+      },
+    };
+  });
 }
 
 interface Props {
@@ -108,7 +114,7 @@ const jsonLd = {
             <span>阅读 {metrics.minutes} 分钟</span>
             <a
               href={`/categories/${encodeURIComponent(post.data.category)}/`}
-              class:list={['badge', post.data.badge.includes('核心') ? 'badge-accent' : 'badge-subtle']}
+              class:list={['badge', post.data.featured ? 'badge-accent' : 'badge-subtle']}
             >
               {post.data.category}
             </a>
@@ -147,6 +153,23 @@ const jsonLd = {
           <div class="prose" id="article-prose">
             <Content />
           </div>
+
+          {post.data.keySummary && post.data.keySummary.length > 0 && (
+            <aside class="key-summary-card" aria-label="本文提要">
+              <div class="key-summary-head">
+                <span class="key-summary-kicker">KEY SUMMARY · 本文提要</span>
+                <span class="mono key-summary-count">{post.data.keySummary.length} 条工程结论</span>
+              </div>
+              <ol class="key-summary-list">
+                {post.data.keySummary.map((item, idx) => (
+                  <li>
+                    <span class="key-summary-num">0{idx + 1}</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ol>
+            </aside>
+          )}
 
           {post.data.tags.length > 0 && (
             <div class="article-tags-row">
@@ -302,12 +325,8 @@ const jsonLd = {
           const bar = document.createElement('div');
           bar.className = 'diagram-toolbar';
           const label = document.createElement('span');
-          label.textContent = `FIG 0${idx + 1} · 架构图（可横向滑动或点击放大）`;
-          const zoomBtn = document.createElement('button');
-          zoomBtn.type = 'button';
-          zoomBtn.className = 'diagram-zoom-btn';
-          zoomBtn.textContent = '放大检视 ⤢';
-          zoomBtn.addEventListener('click', () => {
+          label.textContent = `FIG 0${idx + 1} · 架构图（点击图形或按钮放大）`;
+          const openLightbox = () => {
             const modal = document.getElementById('diagram-modal');
             const body = document.getElementById('diagram-modal-body');
             const title = document.getElementById('diagram-modal-title');
@@ -315,7 +334,14 @@ const jsonLd = {
             if (title) title.textContent = fig.getAttribute('aria-label') || `架构图 FIG 0${idx + 1}`;
             body.innerHTML = svg.outerHTML;
             modal.classList.add('is-open');
-          });
+          };
+          const zoomBtn = document.createElement('button');
+          zoomBtn.type = 'button';
+          zoomBtn.className = 'diagram-zoom-btn';
+          zoomBtn.textContent = '放大检视 ⤢';
+          zoomBtn.addEventListener('click', openLightbox);
+          svg.style.cursor = 'zoom-in';
+          svg.addEventListener('click', openLightbox);
           bar.appendChild(label);
           bar.appendChild(zoomBtn);
           fig.insertBefore(bar, fig.firstChild);

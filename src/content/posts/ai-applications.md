@@ -4,7 +4,7 @@ description: "从零构建生产级AI应用的完整实战指南，涵盖智能�
 date: "2026-01-20T09:00:00.000Z"
 updated: "2026-01-29T05:15:07.452Z"
 permalink: "2026/01/20/ai-applications"
-category: "通识归档"
+category: "历史与跨界归档"
 tags: []
 featured: false
 pinned: false
@@ -12,7 +12,7 @@ badge: "早期归档"
 words: "2.2k"
 readingTime: 8
 calloutType: "archive"
-calloutHtml: "<strong>早期通识归档（含旧版 SDK 示例）</strong> · 本文为 2026 年 1 月早期入门笔记，部分示例已过时并收纳至 <a href=\"/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/\">通识归档</a>。最新生产级 AI 应用落地实践请直接阅读 <a href=\"/wiki/\">实战路线</a>。"
+calloutHtml: "<strong>早期通识归档（含旧版 SDK 示例）</strong> · 本文为 2026 年 1 月早期入门笔记，部分示例已过时并收纳至 <a href=\"/categories/%E5%8E%86%E5%8F%B2%E4%B8%8E%E8%B7%A8%E7%95%8C%E5%BD%92%E6%A1%A3/\">通识归档</a>。最新生产级 AI 应用落地实践请直接阅读 <a href=\"/wiki/\">实战路线</a>。"
 ---
 
 ## AI在生产环境中的应用

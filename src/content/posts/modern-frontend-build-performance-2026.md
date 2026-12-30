@@ -4,13 +4,15 @@ description: "复盘 2026 年前端构建与性能优化的工程化取舍：评
 date: "2026-12-21T10:00:00.000Z"
 updated: "2026-12-21T10:00:00.000Z"
 permalink: "2026/12/21/modern-frontend-build-performance-2026"
-category: "Web工程底座"
-tags: ["工程化", "性能优化", "TypeScript"]
-featured: true
+category: "历史与跨界归档"
+tags: []
+featured: false
 pinned: false
-badge: "核心复盘"
+badge: "跨界归档"
 words: "4k"
 readingTime: 8
+calloutType: "archive"
+calloutHtml: "<strong>跨界工程归档</strong> · 本文记录现代前端构建与性能优化实践；本站现已聚焦「生产级 Agent 系统工程」，核心内容请见 <a href=\"/wiki/\">五层架构实战路线</a>。"
 ---
 
 今年年初，我在博客整理过两篇偏清单式的参考文档：[Webpack 与 Vite 配置实战](/2026/01/21/frontend-engineering-webpack-vite/)和[前端性能优化完全指南](/2026/01/20/frontend-performance-optimization/)。但把一整年生产迭代跑下来，真正拉开交付质量差距的，从来不是配置清单有多长，而是面对存量代码、有限人力与复杂网络环境时做出的工程化取舍。

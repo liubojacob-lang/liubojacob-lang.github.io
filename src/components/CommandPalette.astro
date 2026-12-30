@@ -61,9 +61,10 @@ const searchIndex = posts.map((post) => ({
     let currentItems = [];
 
     const QUICK_LINKS = [
-      { type: 'nav', title: '按三阶段实战路线阅读', sub: '/wiki/ · AI 应用工程 / 工作流 / Web 底座', url: '/wiki/' },
-      { type: 'nav', title: 'AI 应用工程师工具箱', sub: '/resources/ · 20 个精选官方技术资源', url: '/resources/' },
-      { type: 'nav', title: '全部文章时间线归档', sub: '/archives/ · 含 14 篇早期通识归档', url: '/archives/' },
+      { type: 'nav', title: '按五层架构路线阅读', sub: '/wiki/ · L1 Harness → L5 流式交付', url: '/wiki/' },
+      { type: 'nav', title: '每日 Agent / MCP 工程雷达', sub: '/radar/ · 开源项目动态与 AI 安全通告', url: '/radar/' },
+      { type: 'nav', title: 'Agent 工程师工具箱', sub: '/resources/ · 生产级基础设施与官方规范', url: '/resources/' },
+      { type: 'nav', title: '全部文章时间线归档', sub: '/archives/ · 含历史与跨界归档文章', url: '/archives/' },
       { type: 'action', title: '切换浅色 / 深色模式', sub: '即时切换阅读主题配色', action: () => {
         const cur = document.documentElement.getAttribute('data-theme') || 'light';
         const next = cur === 'dark' ? 'light' : 'dark';

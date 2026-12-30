@@ -1,18 +1,25 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatDate, getAllPosts, getCategoryCounts, getPostUrl } from '../../lib/posts';
+import {
+  ARCHIVE_CATEGORY,
+  CORE_CATEGORIES,
+  formatDate,
+  getAllPosts,
+  getCategoryCounts,
+  getPostUrl,
+} from '../../lib/posts';
 
 const posts = await getAllPosts();
 const categories = getCategoryCounts(posts);
 ---
 
-<BaseLayout title="技术专栏与分类" description="按核心技术专栏与归档分类浏览 FullStack AI 全站文章。">
+<BaseLayout title="技术专栏与分类" description="按纵深分层浏览 FullStack AI 生产级 Agent 系统工程核心专栏与归档。">
   <div class="container">
     <header class="page-header">
-      <div class="page-eyebrow">COLUMNS &amp; CATEGORIES · 技术专栏</div>
+      <div class="page-eyebrow">COLUMNS &amp; LAYERS · 纵深专栏</div>
       <h1 class="page-title">技术专栏与分类</h1>
       <p class="page-desc">
-        全站共 {posts.length} 篇文章，收束为 3 个核心生产专栏与 1 个早期通识归档。
+        全站共 {posts.length} 篇文章，收束为 {CORE_CATEGORIES.length} 个纵深专精专栏与 1 个历史归档。
       </p>
     </header>
 
@@ -20,7 +27,7 @@ const categories = getCategoryCounts(posts);
       {categories.map((cat) => {
         const catPosts = posts.filter((p) => p.data.category === cat.name);
         const latest = catPosts[0];
-        const isArchive = cat.name === '通识归档';
+        const isArchive = cat.name === ARCHIVE_CATEGORY;
         return (
           <article class="roadmap-card">
             <div>
@@ -44,7 +51,7 @@ const categories = getCategoryCounts(posts);
               )}
             </div>
             <div class="roadmap-card-foot">
-              <span>{isArchive ? '早期科普与语法速查' : '生产级实战与工程复盘'}</span>
+              <span>{isArchive ? '早期通识与跨界工程存档' : '生产级 Agent 系统核心实战'}</span>
               <a href={`/categories/${encodeURIComponent(cat.name)}/`} style="color:var(--accent);font-weight:600">
                 进入专栏 →
               </a>

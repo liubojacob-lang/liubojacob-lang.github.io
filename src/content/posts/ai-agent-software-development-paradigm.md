@@ -4,14 +4,14 @@ description: "深入剖析多智能体协同如何通过组织模拟、标准化
 date: "2026-01-26T09:00:00.000Z"
 updated: "2026-01-29T05:13:14.575Z"
 permalink: "2026/01/26/ai-agent-software-development-paradigm"
-category: "AI应用工程"
-tags: ["AI Agent", "架构设计"]
-featured: true
+category: "历史与跨界归档"
+tags: []
+featured: false
 pinned: false
-badge: "架构背景"
+badge: "早期归档"
 words: "4.1k"
 readingTime: 8
-calloutType: "reference"
+calloutType: "archive"
 calloutHtml: "<strong>早期架构背景参考</strong> · 如关注面向真实业务的工具接口设计、鉴权限流与协议落地，推荐优先阅读新版实战文《<a href=\"/2026/12/24/mcp-server-backend-tool-design/\">MCP 协议实战：如何给 AI Agent 设计一套好用的后端工具接口</a>》。"
 ---
 

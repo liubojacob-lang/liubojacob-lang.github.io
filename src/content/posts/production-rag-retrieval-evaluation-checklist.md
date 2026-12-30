@@ -4,13 +4,18 @@ description: "为什么 Demo 阶段表现不错的 RAG 上线后频频翻车？�
 date: "2026-12-23T10:00:00.000Z"
 updated: "2026-12-23T10:00:00.000Z"
 permalink: "2026/12/23/production-rag-retrieval-evaluation-checklist"
-category: "AI应用工程"
+category: "工具与检索评测"
 tags: ["RAG与评测", "LLM", "架构设计"]
 featured: true
 pinned: false
-badge: "核心实战"
+badge: "L4 检索与评测"
 words: "3.5k"
 readingTime: 8
+keySummary:
+  - "八成生产 RAG 翻车出在检索层而非模型层：拿到坏例先用 Recall@K 与 Faithfulness 二分定位死因，再决定修召回还是改生成。"
+  - "入库切分必须结构感知（保护表格表头与代码块），叠加标题前缀注入或父子索引解决指代悬空。"
+  - "用 BM25 + Dense 双路混合召回与 RRF 融合补齐报错码/型号等词法盲区，并在精排后设置低分短路拒答门控。"
+  - "沉淀 50~100 条含“必拒答样本”的真实 Bad Case 离线回归集，把检索与忠实度指标接进 CI 门禁。"
 ---
 
 拿五份干净的 PDF 跑通一个 RAG Demo 往往只需一个下午，演示时对答如流。但把五万份 Confluence 页面、历史工单、接口文档和制度 PDF 接进生产库后，上线第一周就开始频繁翻车：查报错码答非所问、表格数值串行、把废止的旧规则当现行标准，甚至知识库压根没写的内容，模型也能编得有鼻子有眼。

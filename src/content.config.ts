@@ -19,6 +19,7 @@ const posts = defineCollection({
     calloutType: z.enum(['archive', 'reference']).optional(),
     calloutHtml: z.string().optional(),
     keyPoints: z.array(z.string()).optional(),
+    keySummary: z.array(z.string()).optional(),
     hasChecklist: z.boolean().optional(),
   }),
 });

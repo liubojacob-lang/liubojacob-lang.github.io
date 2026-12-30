@@ -4,14 +4,14 @@ description: "全链路 AI 应用入门导览，覆盖主流 LLM API 集成、Pr
 date: "2026-01-21T03:09:10.000Z"
 updated: "2026-01-29T05:13:09.277Z"
 permalink: "2026/01/21/build-ai-applications-from-llm-to-agent"
-category: "AI应用工程"
-tags: ["LLM", "AI Agent", "RAG与评测"]
-featured: true
+category: "历史与跨界归档"
+tags: []
+featured: false
 pinned: false
-badge: "前置参考"
+badge: "早期归档"
 words: "7.4k"
 readingTime: 8
-calloutType: "reference"
+calloutType: "archive"
 calloutHtml: "<strong>早期全链路导览参考</strong> · 如需面向生产环境的架构排障清单，推荐优先阅读新版实战专题：《<a href=\"/2026/12/22/fullstack-ai-streaming-state-management/\">全栈 AI 流式输出与状态管理</a>》与《<a href=\"/2026/12/23/production-rag-retrieval-evaluation-checklist/\">RAG 生产检索与评测排查清单</a>》。"
 ---
 

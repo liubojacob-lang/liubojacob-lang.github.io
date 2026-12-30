@@ -4,13 +4,18 @@ description: "面向生产环境的 MCP Server 后端工具接口设计指南，
 date: "2026-12-24T10:00:00.000Z"
 updated: "2026-12-24T10:00:00.000Z"
 permalink: "2026/12/24/mcp-server-backend-tool-design"
-category: "AI应用工程"
+category: "工具与检索评测"
 tags: ["MCP协议", "AI Agent", "TypeScript"]
 featured: true
 pinned: false
-badge: "核心实战"
+badge: "L3 工具契约"
 words: "4.1k"
 readingTime: 8
+keySummary:
+  - "禁止将 REST API 1:1 机械映射成 MCP Tool：应按模型意图聚合工具，收窄 Zod 输入 Schema 并明确输出 UTF-8 字节截断上限。"
+  - "报错信息是给模型看的恢复指令：返回可操作错误码与下一步修正建议，而非抛出笼统的 500 堆栈。"
+  - "在应用层强制租户鉴权与写操作幂等锁（超时场景刻意保留锁防止重复副作用），严禁信任模型传入的租户 ID。"
+  - "stdio 传输模式下所有结构化日志必须严格写入 stderr（fd 2），杜绝污染 JSON-RPC 通信协议帧。"
 ---
 
 把内部业务接入 AI Agent 时，最省事的起步方式往往是用脚本把 OpenAPI 文档直接映射成 MCP Tool。Demo 跑通很快，但一进真实流量就会暴露一连串问题：模型在几十个相似工具里频繁选错，两轮查询吐出的原始 JSON 就塞满上下文，上游报错后反复原地重试，甚至在多步推理里误触发不可逆写操作。

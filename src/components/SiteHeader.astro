@@ -1,5 +1,5 @@
 ---
-import { getAllPosts, getCategoryCounts, SITE } from '../lib/posts';
+import { ARCHIVE_CATEGORY, CORE_CATEGORIES, getAllPosts, SITE } from '../lib/posts';
 
 interface Props {
   wide?: boolean;
@@ -8,13 +8,20 @@ interface Props {
 
 const { wide = false, currentPath } = Astro.props;
 const posts = await getAllPosts();
-const categories = getCategoryCounts(posts);
+const featuredCount = posts.filter((p) => p.data.featured).length;
+const archivedCount = posts.length - featuredCount;
 
 const isHome = currentPath === '/' || currentPath === '/index.html';
 const isColumn = currentPath.startsWith('/categories/') || currentPath.startsWith('/archives/');
 const isWiki = currentPath.startsWith('/wiki');
+const isRadar = currentPath.startsWith('/radar');
 const isResources = currentPath.startsWith('/resources');
 const isAbout = currentPath.startsWith('/about');
+
+const coreCategoryCounts = CORE_CATEGORIES.map((name) => ({
+  name,
+  count: posts.filter((p) => p.data.category === name).length,
+}));
 ---
 
 <header class="site-header">
@@ -22,7 +29,7 @@ const isAbout = currentPath.startsWith('/about');
     <div class="nav-left">
       <a class="brand-link" href="/">
         <span class="brand-name">{SITE.title}</span>
-        <span class="brand-tag">ENGINEERING JOURNAL</span>
+        <span class="brand-tag">AGENT SYSTEMS</span>
       </a>
 
       <nav class="nav-links" aria-label="主导航">
@@ -38,12 +45,17 @@ const isAbout = currentPath.startsWith('/about');
             </svg>
           </a>
           <div class="nav-dropdown" role="menu">
-            {categories.map((cat) => (
+            {coreCategoryCounts.map((cat) => (
               <a href={`/categories/${encodeURIComponent(cat.name)}/`} role="menuitem">
                 <span>{cat.name}</span>
                 <span class="dd-count">{cat.count}</span>
               </a>
             ))}
+            <div style="height:1px;background:var(--border-subtle);margin:5px 8px"></div>
+            <a href={`/categories/${encodeURIComponent(ARCHIVE_CATEGORY)}/`} role="menuitem">
+              <span>{ARCHIVE_CATEGORY}</span>
+              <span class="dd-count">{archivedCount}</span>
+            </a>
             <a href="/archives/" role="menuitem">
               <span>全部归档</span>
               <span class="dd-count">{posts.length}</span>
@@ -53,6 +65,9 @@ const isAbout = currentPath.startsWith('/about');
 
         <div class="nav-item">
           <a class:list={['nav-link', isWiki && 'is-active']} href="/wiki/">实战路线</a>
+        </div>
+        <div class="nav-item">
+          <a class:list={['nav-link', isRadar && 'is-active']} href="/radar/">工程雷达</a>
         </div>
         <div class="nav-item">
           <a class:list={['nav-link', isResources && 'is-active']} href="/resources/">工具箱</a>
@@ -102,10 +117,11 @@ const isAbout = currentPath.startsWith('/about');
 <div id="mobile-drawer" class="mobile-drawer">
   <div class="mobile-drawer-panel">
     <a class:list={[isHome && 'is-active']} href="/"><span>首页</span><span class="mono" style="font-size:0.75rem;opacity:.65">HOME</span></a>
-    <a class:list={[isWiki && 'is-active']} href="/wiki/"><span>实战路线</span><span class="mono" style="font-size:0.75rem;opacity:.65">11 篇</span></a>
-    <a class:list={[currentPath.startsWith('/categories/') && 'is-active']} href="/categories/"><span>技术专栏</span><span class="mono" style="font-size:0.75rem;opacity:.65">4 类</span></a>
+    <a class:list={[isWiki && 'is-active']} href="/wiki/"><span>实战路线</span><span class="mono" style="font-size:0.75rem;opacity:.65">{featuredCount} 篇</span></a>
+    <a class:list={[isRadar && 'is-active']} href="/radar/"><span>工程雷达</span><span class="mono" style="font-size:0.75rem;opacity:.65">DAILY</span></a>
+    <a class:list={[currentPath.startsWith('/categories/') && 'is-active']} href="/categories/"><span>技术专栏</span><span class="mono" style="font-size:0.75rem;opacity:.65">{CORE_CATEGORIES.length + 1} 类</span></a>
     <a class:list={[currentPath.startsWith('/archives/') && 'is-active']} href="/archives/"><span>全部归档</span><span class="mono" style="font-size:0.75rem;opacity:.65">{posts.length} 篇</span></a>
-    <a class:list={[isResources && 'is-active']} href="/resources/"><span>工具箱</span><span class="mono" style="font-size:0.75rem;opacity:.65">20 项</span></a>
+    <a class:list={[isResources && 'is-active']} href="/resources/"><span>工具箱</span><span class="mono" style="font-size:0.75rem;opacity:.65">TOOLBOX</span></a>
     <a class:list={[isAbout && 'is-active']} href="/about/"><span>关于本站</span><span class="mono" style="font-size:0.75rem;opacity:.65">ABOUT</span></a>
   </div>
 </div>

@@ -4,14 +4,14 @@ description: "围绕 Core Web Vitals（LCP / INP / CLS），从资源加载、�
 date: "2026-01-20T15:30:00.000Z"
 updated: "2026-01-29T05:16:30.749Z"
 permalink: "2026/01/20/frontend-performance-optimization"
-category: "Web工程底座"
-tags: ["性能优化", "工程化"]
-featured: true
+category: "历史与跨界归档"
+tags: []
+featured: false
 pinned: false
-badge: "指标附录"
+badge: "早期归档"
 words: "3.8k"
 readingTime: 8
-calloutType: "reference"
+calloutType: "archive"
 calloutHtml: "<strong>指标与手段速查附录</strong> · 结合真实流量的 LCP/INP P75 排查顺序、第三方脚本治理与缓存升级避坑，请阅读复盘篇《<a href=\"/2026/12/21/modern-frontend-build-performance-2026/\">现代前端构建与性能优化复盘：2026 年的工程化取舍</a>》。"
 ---
 

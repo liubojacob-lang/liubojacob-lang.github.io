@@ -4,14 +4,14 @@ description: "系统梳理 Webpack 与 Vite 的底层构建架构差异、核心
 date: "2026-01-20T16:15:00.000Z"
 updated: "2026-01-29T05:16:27.841Z"
 permalink: "2026/01/21/frontend-engineering-webpack-vite"
-category: "Web工程底座"
-tags: ["工程化", "性能优化"]
-featured: true
+category: "历史与跨界归档"
+tags: []
+featured: false
 pinned: false
-badge: "配置附录"
+badge: "早期归档"
 words: "2.7k"
 readingTime: 8
-calloutType: "reference"
+calloutType: "archive"
 calloutHtml: "<strong>配置速查附录</strong> · 关于存量 Webpack 与 Vite/Rolldown 迁移 ROI、拆包误区与 CI 包体积预算的真实取舍，推荐阅读复盘篇《<a href=\"/2026/12/21/modern-frontend-build-performance-2026/\">现代前端构建与性能优化复盘：2026 年的工程化取舍</a>》。"
 ---
 

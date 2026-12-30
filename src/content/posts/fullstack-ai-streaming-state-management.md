@@ -4,13 +4,18 @@ description: "生产级全栈 AI 流式应用工程实践：拆解 fetch + Reada
 date: "2026-12-22T10:00:00.000Z"
 updated: "2026-12-22T10:00:00.000Z"
 permalink: "2026/12/22/fullstack-ai-streaming-state-management"
-category: "AI应用工程"
+category: "流式交付与实践"
 tags: ["流式交互", "TypeScript", "LLM"]
 featured: true
 pinned: false
-badge: "核心实战"
+badge: "L5 流式交付"
 words: "4.1k"
 readingTime: 8
+keySummary:
+  - "使用 fetch + ReadableStream 承载 POST SSE（而非 EventSource），并关闭 Nginx/压缩中间件缓冲（X-Accel-Buffering: no）消除攒包。"
+  - "在 BFF 层做协议防腐并定时发送心跳注释帧，前端以显式有限状态机与 turnId 校验彻底杜绝多会话串台。"
+  - "用 TextDecoder({ stream: true }) 防多字节中文截断，结合 rAF 合批与 Markdown 块级渲染消除高频重排闪烁。"
+  - "将前端 AbortController 取消信号穿透至上游模型请求，并在 finally 块使用独立超时信号安全落库部分生成内容。"
 ---
 
 调通大模型流式接口只需要十几行代码，但把流式 AI 应用真正送上生产环境，往往会在看似琐碎的工程细节里接连翻车：本地开发时逐字输出很顺滑，一上预发就卡顿十几秒再一次性吐出整段文本；回答超过两千字后页面掉帧、代码块闪烁，用户往上回看时滚动条还被反复拽回底部；更隐蔽的是，用户点下“停止生成”后界面静了下来，后端与上游模型却仍在悄悄吐字扣费。

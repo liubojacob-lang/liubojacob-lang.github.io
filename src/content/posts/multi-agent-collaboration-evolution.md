@@ -4,7 +4,7 @@ description: "深入探讨2026年多智能体协作技术演进，解析ChatDev�
 date: "2026-01-26T08:00:00.000Z"
 updated: "2026-01-29T06:10:00.903Z"
 permalink: "2026/01/26/multi-agent-collaboration-evolution"
-category: "通识归档"
+category: "历史与跨界归档"
 tags: []
 featured: false
 pinned: false
@@ -12,7 +12,7 @@ badge: "早期归档"
 words: "2.2k"
 readingTime: 8
 calloutType: "archive"
-calloutHtml: "<strong>早期通识归档</strong> · 本文为 2026 年 1 月早期多智能体概念综述，已收纳至 <a href=\"/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/\">通识归档</a>。更详实的同主题架构分析见《<a href=\"/2026/01/26/ai-agent-software-development-paradigm/\">AI 智能体协同：软件开发的范式革新</a>》，生产级工具协议实践见 <a href=\"/wiki/\">实战路线</a>。"
+calloutHtml: "<strong>早期通识归档</strong> · 本文为 2026 年 1 月早期多智能体概念综述，已收纳至 <a href=\"/categories/%E5%8E%86%E5%8F%B2%E4%B8%8E%E8%B7%A8%E7%95%8C%E5%BD%92%E6%A1%A3/\">通识归档</a>。更详实的同主题架构分析见《<a href=\"/2026/01/26/ai-agent-software-development-paradigm/\">AI 智能体协同：软件开发的范式革新</a>》，生产级工具协议实践见 <a href=\"/wiki/\">实战路线</a>。"
 ---
 
 ## 引言

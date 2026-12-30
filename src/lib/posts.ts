@@ -4,9 +4,10 @@ export type BlogPost = CollectionEntry<'posts'>;
 
 export const SITE = {
   title: 'FullStack AI',
-  subtitle: '生产级 AI 应用工程',
-  tagline: '把 AI Agent、MCP 与 RAG 从 Demo 跑进生产环境',
-  description: '专注生产级 AI 应用工程，拆解 AI Agent、MCP 协议、RAG 检索评测、流式状态管理与 AI 编程工作流落地实践。',
+  subtitle: '生产级 Agent 系统工程',
+  tagline: '把不可控的 LLM，封装进确定性的生产系统',
+  description:
+    '专注生产级 Agent 系统工程（TypeScript 全栈），深挖 Harness 驾驭骨架、Context 上下文预算、MCP 工具契约、RAG 检索评测与流式状态机落地。',
   url: 'https://liubojacob-lang.github.io',
   author: 'FullStack AI',
   github: 'https://github.com/liubojacob-lang',
@@ -14,47 +15,46 @@ export const SITE = {
   gaId: 'G-GVV7BXBJPV',
 };
 
-export const CORE_CATEGORIES = ['AI应用工程', 'AI研发工作流', 'Web工程底座'] as const;
+export const CORE_CATEGORIES = [
+  'Agent控制面与上下文',
+  '工具与检索评测',
+  '流式交付与实践',
+] as const;
+
+export const ARCHIVE_CATEGORY = '历史与跨界归档';
 
 export const ROADMAP_TRACKS = [
   {
-    id: 'ai-app-track',
-    stage: 'PART I',
-    title: 'AI 应用工程（核心主轴）',
+    id: 'control-context-track',
+    stage: 'L1–L2',
+    title: '执行骨架与上下文治理',
     subtitle:
-      '面向真实线上流量的 LLM 与 Agent 端到端交付：从流式协议与状态机、RAG 检索评测，到 MCP 后端工具安全与多智能体架构边界。',
+      '把非确定性模型收束在确定性的控制边界内：涵盖有界执行循环、工具裁剪、高危写操作审批（HITL）、前缀缓存友好的上下文预算与三层记忆防污染。',
     slugs: [
       'harness-engineering-production-agent-architecture',
       'context-engineering-budget-memory-caching',
+    ],
+  },
+  {
+    id: 'tools-rag-track',
+    stage: 'L3–L4',
+    title: '工具契约与检索评测',
+    subtitle:
+      '打通模型与真实业务系统、私有知识库的可控接口：基于 Zod 的 MCP 工具契约、幂等鉴权限流，以及 Recall@K / Faithfulness 驱动的混合检索与 CI 评测排查。',
+    slugs: [
       'mcp-server-backend-tool-design',
       'production-rag-retrieval-evaluation-checklist',
+    ],
+  },
+  {
+    id: 'delivery-practice-track',
+    stage: 'L5 + 番外',
+    title: '流式交付与研发实践',
+    subtitle:
+      '将底层 Agent 能力稳健交付到浏览器端并反哺研发流程：POST SSE 协议防腐与有限状态机、中止穿透落库，以及在真实仓库落地 Coding Agent 门禁的年度复盘。',
+    slugs: [
       'fullstack-ai-streaming-state-management',
-      'build-ai-applications-from-llm-to-agent',
-      'ai-agent-software-development-paradigm',
-    ],
-  },
-  {
-    id: 'ai-workflow-track',
-    stage: 'PART II',
-    title: 'AI 研发工作流（差异化轴）',
-    subtitle:
-      '聚焦从个人编码提效到团队工程防线：如何用会话拆分、AGENTS.md 规约与自动化校验脚本把编码 Agent 纳入可控交付闭环。',
-    slugs: [
       'ai-coding-workflow-2026-retrospective',
-      'claude-code-complete-guide',
-      'fullstack-toolchain-productivity',
-    ],
-  },
-  {
-    id: 'web-foundation-track',
-    stage: 'PART III',
-    title: 'Web 工程底座（支撑副轴）',
-    subtitle:
-      'AI 应用最终要落到高可用的浏览器与交付链路上。本板块只收录生产环境中的构建取舍、Core Web Vitals 排障与缓存治理。',
-    slugs: [
-      'modern-frontend-build-performance-2026',
-      'frontend-engineering-webpack-vite',
-      'frontend-performance-optimization',
     ],
   },
 ];
@@ -103,7 +103,12 @@ export function getCategoryCounts(posts: BlogPost[]) {
   for (const post of posts) {
     map.set(post.data.category, (map.get(post.data.category) || 0) + 1);
   }
-  const ordered = ['AI应用工程', 'AI研发工作流', 'Web工程底座', '通识归档'];
+  const ordered = [
+    'Agent控制面与上下文',
+    '工具与检索评测',
+    '流式交付与实践',
+    ARCHIVE_CATEGORY,
+  ];
   const rest = [...map.keys()].filter((k) => !ordered.includes(k));
   return [...ordered, ...rest]
     .filter((k) => map.has(k))
@@ -123,8 +128,13 @@ export function getTagCounts(posts: BlogPost[]) {
 }
 
 export function getRelatedPosts(current: BlogPost, allPosts: BlogPost[], count = 2): BlogPost[] {
-  const scored = allPosts
-    .filter((p) => p.data.permalink !== current.data.permalink)
+  const candidates = allPosts.filter((p) => {
+    if (p.data.permalink === current.data.permalink) return false;
+    if (current.data.featured) return p.data.featured === true;
+    return true;
+  });
+
+  const scored = candidates
     .map((p) => {
       let score = 0;
       if (p.data.category === current.data.category) score += 3;

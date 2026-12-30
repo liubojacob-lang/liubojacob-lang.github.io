@@ -3,6 +3,9 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { formatDate, getAllPosts, getPostUrl } from '../../lib/posts';
 
 const posts = await getAllPosts();
+const featuredCount = posts.filter((p) => p.data.featured).length;
+const archivedCount = posts.length - featuredCount;
+
 const grouped = new Map<string, typeof posts>();
 for (const post of posts) {
   const ym = formatDate(post.data.date).slice(0, 7);
@@ -12,13 +15,13 @@ for (const post of posts) {
 const months = [...grouped.entries()];
 ---
 
-<BaseLayout title="全部归档" description={`按时间线浏览 FullStack AI 全部 ${posts.length} 篇技术文章与复盘。`}>
+<BaseLayout title="全部归档" description={`按时间线浏览 FullStack AI 全部 ${posts.length} 篇技术文章与历史归档。`}>
   <div class="container">
     <header class="page-header">
       <div class="page-eyebrow">CHRONOLOGICAL ARCHIVE · 时间线归档</div>
       <h1 class="page-title">全部归档（{posts.length}）</h1>
       <p class="page-desc">
-        按发布时间倒序排列全站所有文章（含 11 篇精选生产实战与 14 篇早期通识归档）。
+        按发布时间倒序排列全站所有文章（含 {featuredCount} 篇生产级 Agent 核心实战与 {archivedCount} 篇历史与跨界归档）。
       </p>
     </header>
 

@@ -1273,6 +1273,260 @@ img {
 }
 
 /* ==========================================================================
+   Daily Engineering & AI Security Radar (/radar/)
+   ========================================================================== */
+
+.radar-stats {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.radar-stats strong {
+  color: var(--text-heading);
+}
+
+.radar-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 18px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.radar-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.radar-search-input {
+  height: 36px;
+  min-width: 240px;
+  flex: 0 1 280px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  outline: none;
+  transition: border-color 0.16s ease;
+}
+
+.radar-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.radar-search-input:focus {
+  border-color: var(--accent);
+}
+
+.radar-subfilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.radar-chip {
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.radar-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.radar-section {
+  margin-bottom: 36px;
+}
+
+.radar-repo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.radar-repo-card,
+.radar-sec-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 17px 19px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.radar-repo-card:hover,
+.radar-sec-card:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
+}
+
+.radar-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.radar-meta-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.radar-repo-name {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-heading);
+  margin: 0 0 7px;
+  word-break: break-word;
+}
+
+.radar-repo-card:hover .radar-repo-name {
+  color: var(--accent);
+}
+
+.radar-repo-desc,
+.radar-sec-summary {
+  font-size: 0.85rem;
+  line-height: 1.62;
+  color: var(--text-secondary);
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.radar-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.radar-sec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.radar-sec-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.radar-sec-ids {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.radar-adv-id {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.radar-adv-date {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.sev-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.sev-critical {
+  background: rgba(185, 28, 28, 0.12);
+  color: #991b1b;
+  border: 1px solid rgba(185, 28, 28, 0.28);
+}
+
+.sev-high {
+  background: rgba(194, 65, 12, 0.12);
+  color: #9a3412;
+  border: 1px solid rgba(194, 65, 12, 0.26);
+}
+
+.sev-moderate {
+  background: rgba(161, 98, 7, 0.12);
+  color: #854d0e;
+  border: 1px solid rgba(161, 98, 7, 0.26);
+}
+
+.sev-low,
+.sev-unknown {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+html[data-theme="dark"] .sev-critical {
+  background: rgba(248, 113, 113, 0.16);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.34);
+}
+
+html[data-theme="dark"] .sev-high {
+  background: rgba(251, 146, 60, 0.16);
+  color: #fdba74;
+  border-color: rgba(251, 146, 60, 0.34);
+}
+
+html[data-theme="dark"] .sev-moderate {
+  background: rgba(250, 204, 21, 0.14);
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.3);
+}
+
+/* Typographic Monogram for Reference Links (/link/) */
+.flink-monogram {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+}
+
+/* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
 
@@ -1283,8 +1537,14 @@ img {
   }
 
   .editorial-grid,
-  .roadmap-grid {
+  .roadmap-grid,
+  .radar-repo-grid {
     grid-template-columns: 1fr;
+  }
+
+  .radar-search-input {
+    flex: 1 1 100%;
+    width: 100%;
   }
 
   .hero-grid {

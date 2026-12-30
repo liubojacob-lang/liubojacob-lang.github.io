@@ -4,14 +4,14 @@ description: "命令行编码 Agent Claude Code 的安装配置、仓库级上�
 date: "2026-01-21T04:47:00.000Z"
 updated: "2026-01-29T05:13:20.079Z"
 permalink: "2026/01/21/claude-code-complete-guide"
-category: "AI研发工作流"
-tags: ["AI编程工作流", "AI Agent"]
-featured: true
+category: "历史与跨界归档"
+tags: []
+featured: false
 pinned: false
-badge: "上手参考"
+badge: "早期归档"
 words: "4.1k"
 readingTime: 8
-calloutType: "reference"
+calloutType: "archive"
 calloutHtml: "<strong>年初工具上手参考</strong> · 本文记录 2026 年初 CLI 编码 Agent 的入门配置；一年生产实战后的真实效率曲线、上下文拆分纪律与避坑总结，请直接看续篇《<a href=\"/2026/12/25/ai-coding-workflow-2026-retrospective/\">2026 AI 编程工作流年终复盘</a>》。"
 ---
 

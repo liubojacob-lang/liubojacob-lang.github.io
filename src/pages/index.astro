@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
+  ARCHIVE_CATEGORY,
   CORE_CATEGORIES,
   formatDate,
   getAllPosts,
@@ -17,8 +18,13 @@ const leadPost = featuredPosts.find((p) => p.data.pinned) || featuredPosts[0];
 const streamPosts = featuredPosts.filter((p) => p.data.permalink !== leadPost.data.permalink);
 const leadMetrics = getReadingMetrics(leadPost);
 
+const leadPoints =
+  leadPost.data.keyPoints && leadPost.data.keyPoints.length > 0
+    ? leadPost.data.keyPoints
+    : leadPost.data.keySummary || [];
+
 const categoryTabs = [
-  { key: 'ALL', label: '精选实战', count: featuredPosts.length },
+  { key: 'ALL', label: '全部核心实战', count: featuredPosts.length },
   ...CORE_CATEGORIES.map((cat) => ({
     key: cat,
     label: cat,
@@ -32,8 +38,8 @@ const categoryTabs = [
     <!-- Magazine Masthead -->
     <section class="masthead">
       <div class="masthead-meta">
-        <span>VOL. 2026 · PRODUCTION AI ENGINEERING · 生产级 AI 应用工程</span>
-        <span>{allPosts.length} 篇技术归档 · {featuredPosts.length} 篇核心实战</span>
+        <span>PRODUCTION AGENT SYSTEMS ENGINEERING · 生产级 AGENT 系统工程</span>
+        <span>{featuredPosts.length} 篇核心实战 · {allPosts.length} 篇全站归档</span>
       </div>
       <div class="double-rule" aria-hidden="true"></div>
 
@@ -41,17 +47,23 @@ const categoryTabs = [
         <div>
           <h1 class="hero-title">{SITE.tagline}</h1>
           <p class="hero-subtitle">
-            记录经过真实线上流量验证的架构权衡、排查清单与全栈交付实践——拒绝概念堆砌，只留可复用的工程判断。
+            以 TypeScript / Node 全栈视角，纵向深挖 Harness 执行骨架、Context 预算与记忆、MCP 工具契约、RAG 检索评测及流式状态机——只留经过线上验证的工程判断。
           </p>
         </div>
-        <a class="hero-roadmap-link" href="/wiki/">
-          <span>按三阶段实战路线阅读</span>
-          <span aria-hidden="true">→</span>
-        </a>
+        <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">
+          <a class="hero-roadmap-link" href="/wiki/">
+            <span>五层架构实战路线</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <a class="hero-roadmap-link" href="/radar/" style="color:var(--text-secondary);font-weight:500">
+            <span>每日工程与安全雷达</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
       </div>
 
       <!-- Live Instant Client-Side Filter Strip -->
-      <div class="pillar-bar" role="tablist" aria-label="按核心专栏即时筛选">
+      <div class="pillar-bar" role="tablist" aria-label="按纵深分层即时筛选">
         {categoryTabs.map((tab, idx) => (
           <button
             type="button"
@@ -75,7 +87,7 @@ const categoryTabs = [
     >
       <div>
         <div class="lead-kicker">
-          <span class="lead-kicker-accent">COVER STORY · 最新深度复盘</span>
+          <span class="lead-kicker-accent">COVER STORY · {leadPost.data.badge}</span>
           <span>·</span>
           <time datetime={leadPost.data.date.toISOString()}>{formatDate(leadPost.data.date)}</time>
           <span>·</span>
@@ -86,7 +98,7 @@ const categoryTabs = [
         </h2>
         <p class="lead-excerpt">{leadPost.data.description}</p>
         <a class="lead-cta" href={getPostUrl(leadPost)}>
-          <span>阅读完整复盘</span>
+          <span>阅读完整实战</span>
           <span aria-hidden="true">→</span>
         </a>
       </div>
@@ -94,21 +106,16 @@ const categoryTabs = [
       <aside class="lead-aside" aria-label="本期要点">
         <div>
           <div class="lead-aside-label">本期核心拆解</div>
-          <ul class="lead-points">
-            {(leadPost.data.keyPoints && leadPost.data.keyPoints.length > 0
-              ? leadPost.data.keyPoints
-              : [
-                  '从行内补全迈向任务级 Agent 的真实效率曲线与拐点',
-                  '对抗上下文退化（Context Decay）的四条会话拆分纪律',
-                  'AGENTS.md 常驻宪法、15 秒自动化校验门禁与委派决策表',
-                ]
-            ).map((point, idx) => (
-              <li>
-                <span class="pt-num">0{idx + 1}</span>
-                <span>{point}</span>
-              </li>
-            ))}
-          </ul>
+          {leadPoints.length > 0 && (
+            <ul class="lead-points">
+              {leadPoints.slice(0, 3).map((point, idx) => (
+                <li>
+                  <span class="pt-num">0{idx + 1}</span>
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div class="lead-aside-foot">
           <span>{leadPost.data.category}</span>
@@ -118,16 +125,15 @@ const categoryTabs = [
     </article>
 
     <!-- 2-Column Editorial Stream -->
-    <section aria-label="精选实战文章流">
+    <section aria-label="核心实战文章流">
       <div class="section-head">
-        <span id="stream-heading">EDITORIAL STREAM · 专题收录</span>
+        <span id="stream-heading">CORE SYSTEM LAYERS · 核心专题</span>
         <span id="stream-count">共 {streamPosts.length} 篇</span>
       </div>
 
       <div class="editorial-grid" id="editorial-stream">
         {streamPosts.map((post) => {
           const metrics = getReadingMetrics(post);
-          const isCore = post.data.badge.includes('核心');
           return (
             <article class="post-row" data-stream-item data-post-cat={post.data.category}>
               <div class="post-row-meta">
@@ -138,9 +144,9 @@ const categoryTabs = [
                 </span>
                 <a
                   href={`/categories/${encodeURIComponent(post.data.category)}/`}
-                  class:list={['badge', isCore ? 'badge-accent' : 'badge-subtle']}
+                  class="badge badge-accent"
                 >
-                  {post.data.category}
+                  {post.data.badge}
                 </a>
               </div>
               <h3 class="post-row-title">
@@ -153,14 +159,14 @@ const categoryTabs = [
       </div>
     </section>
 
-    <!-- Archive Convergence Bar -->
+    <!-- Archive & Radar Convergence Bar -->
     <div class="archive-strip">
       <span>
-        首页精选 {featuredPosts.length} 篇生产实战与工程底座文章（{archivedCount} 篇早期通识笔记已收敛归档）
+        首页仅保留 {featuredPosts.length} 篇生产级 Agent 核心实战（{archivedCount} 篇早期通识与跨界文章已完整保留于归档）
       </span>
       <div class="archive-strip-links">
-        <a href="/wiki/">按实战路线阅读 →</a>
-        <a href="/categories/%E9%80%9A%E8%AF%86%E5%BD%92%E6%A1%A3/">早期通识归档（{archivedCount}）</a>
+        <a href="/radar/">每日工程雷达 →</a>
+        <a href={`/categories/${encodeURIComponent(ARCHIVE_CATEGORY)}/`}>{ARCHIVE_CATEGORY}（{archivedCount}）</a>
         <a href="/archives/">全部归档（{allPosts.length}）</a>
       </div>
     </div>
@@ -195,7 +201,7 @@ const categoryTabs = [
           });
 
           if (heading) {
-            heading.textContent = cat === 'ALL' ? 'EDITORIAL STREAM · 专题收录' : `FILTERED · ${cat}`;
+            heading.textContent = cat === 'ALL' ? 'CORE SYSTEM LAYERS · 核心专题' : `LAYER · ${cat}`;
           }
           if (countEl) {
             countEl.textContent = `共 ${visibleCount + (showLead && cat !== 'ALL' ? 1 : 0)} 篇`;
