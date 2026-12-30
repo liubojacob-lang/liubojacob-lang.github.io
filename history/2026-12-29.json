@@ -1,0 +1,368 @@
+{
+  "statDate": "2026-12-29",
+  "updatedAt": "2026-12-30T06:44:51.357Z",
+  "repos": [
+    {
+      "rank": 1,
+      "fullName": "BitterSecurity/Decepticon",
+      "url": "https://github.com/BitterSecurity/Decepticon",
+      "description": "Autonomous Hacking Agent for Red Team",
+      "language": "Python",
+      "stars": 30847,
+      "forks": 5424,
+      "starsToday": 2508,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "agent",
+        "ai",
+        "ai-penetration-testing",
+        "aof",
+        "autonomous-exploit-testing"
+      ],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 2,
+      "fullName": "0x0funky/agent-sprite-forge",
+      "url": "https://github.com/0x0funky/agent-sprite-forge",
+      "description": "Agent skills that turn a request into 2D game art: characters, moves, maps, and now whole games you can play in the browser.",
+      "language": "Python",
+      "stars": 13684,
+      "forks": 1111,
+      "starsToday": 2086,
+      "pushedAt": "2026-12-29",
+      "topics": [
+        "agent-skills",
+        "antigravity",
+        "claude-code",
+        "codex",
+        "gemini"
+      ],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 3,
+      "fullName": "thisnick/agent-wechat",
+      "url": "https://github.com/thisnick/agent-wechat",
+      "description": "Open source WeChat client alternative for desktop, CLI, API & AI agents (OpenClaw) · 开源微信客户端",
+      "language": "Rust",
+      "stars": 5462,
+      "forks": 2223,
+      "starsToday": 1877,
+      "pushedAt": "2026-12-28",
+      "topics": [],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 4,
+      "fullName": "Panniantong/Agent-Reach",
+      "url": "https://github.com/Panniantong/Agent-Reach",
+      "description": "Give your AI agent eyes to see the entire internet. Read & search Twitter, Reddit, YouTube, GitHub, Bilibili, XiaoHongShu — one CLI, zero API fees.",
+      "language": "Python",
+      "stars": 130682,
+      "forks": 11723,
+      "starsToday": 1676,
+      "pushedAt": "2026-12-28",
+      "topics": [
+        "agent-infrastructure",
+        "ai-agent",
+        "ai-search",
+        "automation",
+        "bilibili"
+      ],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 5,
+      "fullName": "BaaRai/ARTEX",
+      "url": "https://github.com/BaaRai/ARTEX",
+      "description": "ARTEX: AI autonomous penetration testing system. Self-hosted, model-agnostic, evidence-backed findings. Community continuation of Autumn-27/ARTEX, AGPL-3.0.",
+      "language": "Go",
+      "stars": 58623,
+      "forks": 21055,
+      "starsToday": 1666,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "ai",
+        "ai-agents",
+        "artex",
+        "autonomous-agents",
+        "bug-bounty"
+      ],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 6,
+      "fullName": "pingdotgg/t3code",
+      "url": "https://github.com/pingdotgg/t3code",
+      "description": "The best way to control Claude Code, Codex and more from any computer or phone",
+      "language": "TypeScript",
+      "stars": 117460,
+      "forks": 19150,
+      "starsToday": 1526,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "agent-orchestration",
+        "agents",
+        "ai",
+        "chatgpt",
+        "claude"
+      ],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 7,
+      "fullName": "Thysrael/Horizon",
+      "url": "https://github.com/Thysrael/Horizon",
+      "description": "📡 Your personal AI news radar. Less noise, more signal. | 用 AI 构建你专属的新闻雷达",
+      "language": "Python",
+      "stars": 24117,
+      "forks": 3108,
+      "starsToday": 1197,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "aggregator",
+        "feishu-bot",
+        "llm",
+        "mcp",
+        "news"
+      ],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 8,
+      "fullName": "mattpocock/skills",
+      "url": "https://github.com/mattpocock/skills",
+      "description": "Skills for Real Engineers. Straight from my .agents directory.",
+      "language": "Shell",
+      "stars": 361281,
+      "forks": 30568,
+      "starsToday": 1134,
+      "pushedAt": "2026-12-28",
+      "topics": [],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 9,
+      "fullName": "opendatalab/MinerU",
+      "url": "https://github.com/opendatalab/MinerU",
+      "description": "Transforms complex documents like PDFs and Office docs into LLM-ready markdown/JSON for your Agentic workflows.",
+      "language": "Python",
+      "stars": 89156,
+      "forks": 7203,
+      "starsToday": 1025,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "ai4science",
+        "document-analysis",
+        "docx",
+        "extract-data",
+        "iwork"
+      ],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 10,
+      "fullName": "VoltAgent/awesome-design-md",
+      "url": "https://github.com/VoltAgent/awesome-design-md",
+      "description": "A collection of DESIGN.md files analysis by popular brand design systems. Drop one into your project and let coding agents generate a matching UI.",
+      "language": "Unknown",
+      "stars": 148983,
+      "forks": 15776,
+      "starsToday": 878,
+      "pushedAt": "2026-12-21",
+      "topics": [
+        "awesome-list",
+        "design-md",
+        "design-system",
+        "design-tokens",
+        "figma"
+      ],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 11,
+      "fullName": "OpenBMB/VoxCPM",
+      "url": "https://github.com/OpenBMB/VoxCPM",
+      "description": "VoxCPM2: Tokenizer-Free TTS for Multilingual Speech Generation, Creative Voice Design, and True-to-Life Cloning",
+      "language": "Python",
+      "stars": 46259,
+      "forks": 5242,
+      "starsToday": 864,
+      "pushedAt": "2026-11-09",
+      "topics": [
+        "audio",
+        "deeplearning",
+        "minicpm",
+        "multilingual",
+        "python"
+      ],
+      "category": "模型与多模态"
+    },
+    {
+      "rank": 12,
+      "fullName": "affaan-m/ECC",
+      "url": "https://github.com/affaan-m/ECC",
+      "description": "The agent harness performance optimization system. Skills, instincts, memory, security, and research-first development for Claude Code, Codex, Opencode, Cursor and beyond.",
+      "language": "JavaScript",
+      "stars": 331857,
+      "forks": 48280,
+      "starsToday": 774,
+      "pushedAt": "2026-12-29",
+      "topics": [
+        "ai-agents",
+        "anthropic",
+        "claude",
+        "claude-code",
+        "developer-tools"
+      ],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 13,
+      "fullName": "heygen-com/hyperframes",
+      "url": "https://github.com/heygen-com/hyperframes",
+      "description": "Open-source AI video editor: edit your footage, create and remake any video with Claude Code, Codex or HyperFrames Studio app. Write HTML, render MP4. By HeyGen.",
+      "language": "TypeScript",
+      "stars": 116527,
+      "forks": 11299,
+      "starsToday": 722,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "agent-skills",
+        "ai",
+        "ai-agents",
+        "ai-video",
+        "ai-video-editor"
+      ],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 14,
+      "fullName": "HeyPuter/everything",
+      "url": "https://github.com/HeyPuter/everything",
+      "description": "We're rebuilding and open-sourcing the world’s software from scratch.",
+      "language": "JavaScript",
+      "stars": 18048,
+      "forks": 1725,
+      "starsToday": 692,
+      "pushedAt": "2026-12-18",
+      "topics": [
+        "adobe",
+        "cad",
+        "microsoft",
+        "office",
+        "photoshop"
+      ],
+      "category": "系统与基础设施"
+    },
+    {
+      "rank": 15,
+      "fullName": "lusor-ai/lusor",
+      "url": "https://github.com/lusor-ai/lusor",
+      "description": "Bring agents to mobile. Deploy real iPhones and Android devices in the cloud at scale.",
+      "language": "TypeScript",
+      "stars": 3124,
+      "forks": 444,
+      "starsToday": 662,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "android",
+        "android-automation",
+        "blood",
+        "herdr-layout",
+        "herdr-mod"
+      ],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 16,
+      "fullName": "obra/superpowers",
+      "url": "https://github.com/obra/superpowers",
+      "description": "An agentic skills framework & software development methodology that works.",
+      "language": "Shell",
+      "stars": 345683,
+      "forks": 30635,
+      "starsToday": 584,
+      "pushedAt": "2026-12-25",
+      "topics": [
+        "ai",
+        "brainstorming",
+        "coding",
+        "obra",
+        "sdlc"
+      ],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 17,
+      "fullName": "Niko1221/Strata",
+      "url": "https://github.com/Niko1221/Strata",
+      "description": "Big AI models on any consumer hardware: one-click install for Windows / Linux / Mac. Strata inference engine supports all Intel, AMD, Nvidia and Apple hardware.",
+      "language": "C++",
+      "stars": 71643,
+      "forks": 8030,
+      "starsToday": 567,
+      "pushedAt": "2026-12-29",
+      "topics": [],
+      "category": "模型与多模态"
+    },
+    {
+      "rank": 18,
+      "fullName": "pbakaus/impeccable",
+      "url": "https://github.com/pbakaus/impeccable",
+      "description": "The design vocabulary for your coding agent. Steer with polish and bolder, review with critique and audit, catch AI slop before it ships.",
+      "language": "Rust",
+      "stars": 133269,
+      "forks": 8164,
+      "starsToday": 561,
+      "pushedAt": "2026-12-29",
+      "topics": [
+        "agent-skills",
+        "ai",
+        "anti-slop",
+        "design",
+        "slop"
+      ],
+      "category": "Agent / MCP"
+    },
+    {
+      "rank": 19,
+      "fullName": "physicsdolphin/nv-uefi-unlocker",
+      "url": "https://github.com/physicsdolphin/nv-uefi-unlocker",
+      "description": "UEFI pre-driver NVIDIA GPU unlocker ( SS+rebar+TPC etc.) for Windows Linux Hackintosh and all EFI-bootable system (Rust): SEC2 scrubber -> FWSEC/WPR2 -> signed Booter -> general-purpose arbitrary-PLM-attack falcgen-payload. Verified on most RTX 20 30 40 & GTX 16 Series.",
+      "language": "Rust",
+      "stars": 4781,
+      "forks": 399,
+      "starsToday": 541,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "ada",
+        "ampere",
+        "gpu-unlock",
+        "linux",
+        "nv-uefi-unlocker"
+      ],
+      "category": "系统与基础设施"
+    },
+    {
+      "rank": 20,
+      "fullName": "yushui2022/Moltskin-Browser",
+      "url": "https://github.com/yushui2022/Moltskin-Browser",
+      "description": "Open-source anti-detect fingerprint browser built on patched Chromium — isolated profiles, proxies & local runtime for AI agents (Claude, GPT/Codex, Antigravity & MCP).",
+      "language": "Python",
+      "stars": 2361,
+      "forks": 383,
+      "starsToday": 480,
+      "pushedAt": "2026-12-30",
+      "topics": [
+        "ai-agent",
+        "anti-detect-browser",
+        "browser-automation",
+        "claude-code",
+        "fingerprint-browser"
+      ],
+      "category": "Agent / MCP"
+    }
+  ]
+}
