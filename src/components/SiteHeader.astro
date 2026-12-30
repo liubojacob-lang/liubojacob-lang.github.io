@@ -14,7 +14,7 @@ const archivedCount = posts.length - featuredCount;
 const isHome = currentPath === '/' || currentPath === '/index.html';
 const isColumn = currentPath.startsWith('/categories/') || currentPath.startsWith('/archives/');
 const isWiki = currentPath.startsWith('/wiki');
-const isRadar = currentPath.startsWith('/radar');
+const isRadar = currentPath.startsWith('/radar') || currentPath.startsWith('/security');
 const isResources = currentPath.startsWith('/resources');
 const isAbout = currentPath.startsWith('/about');
 
@@ -67,7 +67,22 @@ const coreCategoryCounts = CORE_CATEGORIES.map((name) => ({
           <a class:list={['nav-link', isWiki && 'is-active']} href="/wiki/">实战路线</a>
         </div>
         <div class="nav-item">
-          <a class:list={['nav-link', isRadar && 'is-active']} href="/radar/">工程雷达</a>
+          <a class:list={['nav-link', isRadar && 'is-active']} href="/radar/">
+            <span>工程雷达</span>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </a>
+          <div class="nav-dropdown" role="menu">
+            <a href="/radar/" role="menuitem">
+              <span>开源热榜 Top 20</span>
+              <span class="dd-count">DAILY</span>
+            </a>
+            <a href="/security/" role="menuitem">
+              <span>SDK 发版与安全</span>
+              <span class="dd-count">WATCH</span>
+            </a>
+          </div>
         </div>
         <div class="nav-item">
           <a class:list={['nav-link', isResources && 'is-active']} href="/resources/">工具箱</a>
@@ -118,7 +133,8 @@ const coreCategoryCounts = CORE_CATEGORIES.map((name) => ({
   <div class="mobile-drawer-panel">
     <a class:list={[isHome && 'is-active']} href="/"><span>首页</span><span class="mono" style="font-size:0.75rem;opacity:.65">HOME</span></a>
     <a class:list={[isWiki && 'is-active']} href="/wiki/"><span>实战路线</span><span class="mono" style="font-size:0.75rem;opacity:.65">{featuredCount} 篇</span></a>
-    <a class:list={[isRadar && 'is-active']} href="/radar/"><span>工程雷达</span><span class="mono" style="font-size:0.75rem;opacity:.65">DAILY</span></a>
+    <a class:list={[currentPath.startsWith('/radar') && 'is-active']} href="/radar/"><span>开源热榜雷达</span><span class="mono" style="font-size:0.75rem;opacity:.65">TOP 20</span></a>
+    <a class:list={[currentPath.startsWith('/security') && 'is-active']} href="/security/"><span>SDK 发版与安全</span><span class="mono" style="font-size:0.75rem;opacity:.65">SEC</span></a>
     <a class:list={[currentPath.startsWith('/categories/') && 'is-active']} href="/categories/"><span>技术专栏</span><span class="mono" style="font-size:0.75rem;opacity:.65">{CORE_CATEGORIES.length + 1} 类</span></a>
     <a class:list={[currentPath.startsWith('/archives/') && 'is-active']} href="/archives/"><span>全部归档</span><span class="mono" style="font-size:0.75rem;opacity:.65">{posts.length} 篇</span></a>
     <a class:list={[isResources && 'is-active']} href="/resources/"><span>工具箱</span><span class="mono" style="font-size:0.75rem;opacity:.65">TOOLBOX</span></a>

@@ -418,7 +418,7 @@ function summarizeReleaseBody(body, fallbackName) {
     .replace(/<[^>]+>/g, ' ')
     .replace(/`([^`]*)`/g, '$1')
     .replace(/\*\*|__/g, '')
-    .replace(/\s+by\s+@[\w-]+\s+in\s+https?:\/\/\S+/gi, '')
+    .replace(/\s+by\s+@[\w\[\]-]+\s+in\s+https?:\/\/\S+/gi, '')
     .split(/\r?\n/)
     .map((line) =>
       line

@@ -26,30 +26,6 @@ interface RadarRepo {
   hasHistoryContext?: boolean;
 }
 
-interface RadarRelease {
-  repo: string;
-  name: string;
-  group: string;
-  tag: string;
-  publishedAt: string;
-  url: string;
-  summary: string;
-  isSecurityFix?: boolean;
-  isBreaking?: boolean;
-}
-
-interface RadarAdvisory {
-  id: string;
-  cve: string;
-  packageName: string;
-  ecosystem: string;
-  severity: string;
-  summary: string;
-  fixedVersion: string;
-  published: string;
-  url: string;
-}
-
 interface HistoryDateEntry {
   date: string;
   repoCount: number;
@@ -69,8 +45,6 @@ const ARCHIVE_DOC_URL =
   'https://github.com/liubojacob-lang/liubojacob-lang.github.io/blob/radar-data/docs/radar-archive.md';
 
 const repos: RadarRepo[] = (radarData.repos || []) as RadarRepo[];
-const releases: RadarRelease[] = ((radarData as { releases?: RadarRelease[] }).releases || []) as RadarRelease[];
-const advisories: RadarAdvisory[] = (radarData.advisories || []) as RadarAdvisory[];
 
 function formatShanghaiTime(iso: string): string {
   if (!iso) return '待同步';
@@ -132,14 +106,6 @@ function readJsonOptional<T>(relPath: string): T | null {
   }
 }
 
-const severityLabel: Record<string, string> = {
-  CRITICAL: '严重',
-  HIGH: '高危',
-  MODERATE: '中危',
-  LOW: '低危',
-  UNKNOWN: '未分级',
-};
-
 const updatedLabel = formatShanghaiTime(radarData.updatedAt);
 const statDate = (radarData as { statDate?: string }).statDate || updatedLabel.slice(0, 10);
 
@@ -170,25 +136,21 @@ const quickDates = historyDates.slice(0, 5);
 const archiveItems: ArchiveItem[] = Array.isArray(archiveJson?.items) ? archiveJson!.items! : [];
 
 const repoCategories = [...new Set(repos.map((r) => r.category))];
-const releaseGroups = [...new Set(releases.map((r) => r.group))];
-const severities = ['CRITICAL', 'HIGH', 'MODERATE', 'LOW'].filter((s) =>
-  advisories.some((a) => a.severity === s)
-);
-const newbornCount = repos.filter((r) => typeof r.ageDays === 'number' && r.ageDays <= 90).length;
+const newbornCount = repos.filter((r) => isNewbornAge(r.ageDays)).length;
 
 const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u003c');
 ---
 
 <BaseLayout
-  title="工程雷达"
-  description="每日自动汇总 GitHub 昨日升星最高 Top 20（含爆发率、新锐年龄、协议与连榜信号）、12 个核心 Agent/MCP SDK 发版动态及安全通告。"
+  title="开源热榜 Top 20"
+  description="每日自动汇总 GitHub 全站昨日升星最高 Top 20 开源项目（附爆发率、项目年龄、协议与连榜信号），近 90 天滚动保留完整快照，超期自动归档。"
 >
   <div class="container">
     <header class="page-header">
-      <div class="page-eyebrow">DAILY ENGINEERING RADAR · 每日自动同步</div>
-      <h1 class="page-title">GitHub 昨日升星 Top 20 与 AI 安全雷达</h1>
+      <div class="page-eyebrow">DAILY OPEN-SOURCE RADAR · 每日开源趋势</div>
+      <h1 class="page-title">GitHub 昨日升星 Top 20</h1>
       <p class="page-desc">
-        由 GitHub Actions 每日北京时间 09:00 自动聚合 GitHub 全站 24 小时升星最高 Top 20（附加爆发率、项目年龄、协议与连榜留存信号），并追踪核心 Agent / MCP SDK 最新发版与安全通告。近 {retentionDays} 天保留完整快照，超期自动转存永久文档。
+        由 GitHub Actions 每日北京时间 09:00 自动聚合 GitHub 全站 24 小时升星最高 Top 20 开源项目（附爆发率、项目年龄、开源协议与连榜留存信号）。近 {retentionDays} 天保留完整快照按日回溯，超期自动转存项目名称与地址至永久归档文档。
       </p>
       <div class="radar-stats">
         <span class="mono">统计日期：<strong id="radar-stat-date">{statDate}</strong></span>
@@ -197,14 +159,12 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
         <span class="article-meta-dot" aria-hidden="true">·</span>
         <span class="mono">滚动历史：<strong>{historyDates.length} 天</strong> / {retentionDays} 天</span>
         <span class="article-meta-dot" aria-hidden="true">·</span>
-        <span class="mono">SDK 发版：<strong>{releases.length}</strong></span>
-        <span class="article-meta-dot" aria-hidden="true">·</span>
-        <span class="mono">安全公告：<strong>{advisories.length}</strong></span>
+        <span class="mono">超期归档：<strong>{archiveItems.length} 项</strong></span>
       </div>
     </header>
 
     <!-- Radar Controls -->
-    <section class="radar-controls" aria-label="雷达筛选控制">
+    <section class="radar-controls" aria-label="热榜筛选控制">
       <div class="radar-history-bar">
         <div class="radar-history-left">
           <label class="radar-history-label mono" for="radar-date-select">
@@ -250,21 +210,9 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
 
       <div class="radar-tabs-row">
         <div class="pillar-bar" style="border-bottom:none;padding-bottom:0" role="tablist">
-          <button type="button" role="tab" aria-selected="true" class="pillar-btn is-active" data-radar-view="all">
-            <span>全部动态</span>
-            <span class="pillar-count" id="radar-all-count">{repos.length + releases.length + advisories.length}</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" class="pillar-btn" data-radar-view="repos">
+          <button type="button" role="tab" aria-selected="true" class="pillar-btn is-active" data-radar-view="repos">
             <span>昨日升星 Top 20</span>
             <span class="pillar-count" id="radar-tab-repos-count">{repos.length}</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" class="pillar-btn" data-radar-view="releases">
-            <span>SDK 发版雷达</span>
-            <span class="pillar-count">{releases.length}</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" class="pillar-btn" data-radar-view="security">
-            <span>AI / MCP 安全通告</span>
-            <span class="pillar-count">{advisories.length}</span>
           </button>
           <button type="button" role="tab" aria-selected="false" class="pillar-btn" data-radar-view="archive">
             <span>历史总档（90天前）</span>
@@ -276,39 +224,22 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
           id="radar-search"
           class="radar-search-input"
           type="search"
-          placeholder="筛选项目名、SDK、CVE 或关键词..."
-          aria-label="筛选雷达条目"
+          placeholder="筛选项目名、语言、协议或关键词..."
+          aria-label="筛选开源项目"
         />
       </div>
 
       <div class="radar-subfilters" id="radar-subfilters">
-        <button type="button" class="badge badge-accent radar-chip is-active" data-subfilter="ALL">全部子类</button>
+        <button type="button" class="badge badge-accent radar-chip is-active" data-subfilter="ALL">全部类别</button>
         {repoCategories.map((cat) => (
           <button type="button" class="badge badge-subtle radar-chip" data-subfilter={`cat:${cat}`} data-for-view="repos">
             {cat}
           </button>
         ))}
-        {releaseGroups.map((grp) => (
-          <button
-            type="button"
-            class="badge badge-subtle radar-chip"
-            data-subfilter={`rel:${grp}`}
-            data-for-view="releases"
-            data-only-exact="true"
-            style="display:none"
-          >
-            {grp}
-          </button>
-        ))}
-        {severities.map((sev) => (
-          <button type="button" class="badge badge-subtle radar-chip" data-subfilter={`sev:${sev}`} data-for-view="security">
-            {severityLabel[sev] || sev}
-          </button>
-        ))}
       </div>
     </section>
 
-    <!-- Section 1: Open-Source Repos -->
+    <!-- Section 1: Open-Source Repos Top 20 -->
     <section class="radar-section" id="radar-repos-section" aria-label="昨日升星最高 Top 20 开源项目">
       <div class="section-head">
         <span id="radar-repos-heading">DAILY STAR GAINERS · 昨日升星最高 Top 20（{statDate}）</span>
@@ -386,96 +317,7 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
       </div>
     </section>
 
-    <!-- Section 2: Core Agent / MCP SDK Releases -->
-    <section class="radar-section" id="radar-releases-section" aria-label="核心 Agent 与 MCP SDK 发版雷达">
-      <div class="section-head">
-        <span>SDK RELEASES · 核心 Agent / MCP 框架发版雷达</span>
-        <span id="radar-rel-count" style="white-space:nowrap;flex-shrink:0">共 {releases.length} 项</span>
-      </div>
-
-      {releases.length > 0 ? (
-        <div class="radar-release-grid" id="radar-release-grid">
-          {releases.map((rel) => (
-            <a
-              class="radar-release-card"
-              href={rel.url}
-              target="_blank"
-              rel="noopener"
-              data-radar-item="releases"
-              data-rel-group={rel.group}
-              data-search={`${rel.name} ${rel.repo} ${rel.group} ${rel.tag} ${rel.summary}`.toLowerCase()}
-            >
-              <div>
-                <div class="radar-release-head">
-                  <div class="radar-head-left">
-                    <span class="badge badge-subtle">{rel.group}</span>
-                    <span class="radar-version-pill mono">{rel.tag}</span>
-                    {rel.isSecurityFix && <span class="sev-badge sev-high">安全修复</span>}
-                    {rel.isBreaking && <span class="sev-badge sev-moderate">破坏性变更</span>}
-                  </div>
-                  <span class="mono radar-adv-date">{rel.publishedAt}</span>
-                </div>
-                <div class="radar-release-title-row">
-                  <h2 class="radar-release-title">{rel.name}</h2>
-                  <span class="radar-release-repo mono">{rel.repo}</span>
-                </div>
-                <p class="radar-repo-desc">{rel.summary}</p>
-              </div>
-              <div class="radar-card-foot mono">
-                <span>稳定发布版 · {rel.publishedAt}</span>
-                <span style="color:var(--accent)">GitHub Release ↗</span>
-              </div>
-            </a>
-          ))}
-        </div>
-      ) : (
-        <div class="surface-panel" style="text-align:center;padding:28px 20px;color:var(--text-muted);font-size:0.88rem">
-          发版数据待 GitHub Actions 下次同步（本地无 Token 环境下跳过限流接口）。
-        </div>
-      )}
-    </section>
-
-    <!-- Section 3: Security Advisories -->
-    <section class="radar-section" id="radar-security-section" aria-label="AI 与 MCP 安全通告">
-      <div class="section-head">
-        <span>SECURITY ADVISORIES · OSV.dev 漏洞与通告</span>
-        <span id="radar-sec-count" style="white-space:nowrap;flex-shrink:0">共 {advisories.length} 条</span>
-      </div>
-
-      <div class="radar-sec-list" id="radar-sec-list">
-        {advisories.map((adv) => (
-          <a
-            class="radar-sec-card"
-            href={adv.url}
-            target="_blank"
-            rel="noopener"
-            data-radar-item="security"
-            data-sev={adv.severity}
-            data-search={`${adv.id} ${adv.cve} ${adv.packageName} ${adv.ecosystem} ${adv.summary} ${adv.severity}`.toLowerCase()}
-          >
-            <div class="radar-sec-top">
-              <div class="radar-sec-ids">
-                <span class={`sev-badge sev-${adv.severity.toLowerCase()}`}>
-                  {severityLabel[adv.severity] || adv.severity}
-                </span>
-                <span class="mono radar-adv-id">{adv.cve || adv.id}</span>
-                <span class="badge badge-subtle">{adv.ecosystem} · {adv.packageName}</span>
-              </div>
-              <span class="mono radar-adv-date">{adv.published}</span>
-            </div>
-            <p class="radar-sec-summary">{adv.summary}</p>
-            <div class="radar-card-foot mono">
-              <span>
-                {adv.fixedVersion ? `修复版本：>= ${adv.fixedVersion}` : `通告编号：${adv.id}`}
-              </span>
-              <span style="color:var(--accent)">查看详情与修复建议 ↗</span>
-            </div>
-          </a>
-        ))}
-      </div>
-    </section>
-
-    <!-- Section 4: Permanent Archive (>90 days) -->
+    <!-- Section 2: Permanent Archive (>90 days) -->
     <section class="radar-section" id="radar-archive-section" aria-label="超过 90 天永久归档" style="display:none">
       <div class="section-head">
         <span>PERMANENT ARCHIVE · 超过 {retentionDays} 天自动转存（项目名与地址）</span>
@@ -522,15 +364,15 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
     </section>
 
     <div id="radar-empty" class="surface-panel" style="display:none;text-align:center;padding:36px 20px;color:var(--text-muted);font-size:0.9rem">
-      未找到符合当前筛选条件的雷达条目，请尝试清空关键词、关闭新锐筛选或切换分类。
+      未找到符合当前筛选条件的项目，请尝试清空关键词、关闭新锐筛选或切换类别。
     </div>
 
     <div class="archive-strip">
-      <span>返回常青深度专栏或按五层架构路线系统阅读</span>
+      <span>想盯自己项目用的 AI / MCP 框架有没有漏洞或新版本？</span>
       <div class="archive-strip-links">
-        <a href="/">精选深度文章 →</a>
+        <a href="/security/">SDK 发版与安全监控 →</a>
         <a href="/wiki/">五层架构实战路线</a>
-        <a href="/resources/">工程师工具箱</a>
+        <a href="/">精选深度文章</a>
       </div>
     </div>
   </div>
@@ -557,16 +399,11 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
       const subFiltersWrap = document.getElementById('radar-subfilters');
       const searchInput = document.getElementById('radar-search');
       const repoSection = document.getElementById('radar-repos-section');
-      const relSection = document.getElementById('radar-releases-section');
-      const secSection = document.getElementById('radar-security-section');
       const archiveSection = document.getElementById('radar-archive-section');
       const repoGrid = document.getElementById('radar-repo-grid');
       const repoHeading = document.getElementById('radar-repos-heading');
       const repoCountEl = document.getElementById('radar-repos-count');
-      const relCountEl = document.getElementById('radar-rel-count');
-      const secCountEl = document.getElementById('radar-sec-count');
       const archiveCountEl = document.getElementById('radar-archive-count');
-      const allCountEl = document.getElementById('radar-all-count');
       const tabReposCountEl = document.getElementById('radar-tab-repos-count');
       const statDateEl = document.getElementById('radar-stat-date');
       const emptyEl = document.getElementById('radar-empty');
@@ -575,11 +412,9 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
       const dateResetBtn = document.getElementById('radar-date-reset');
       const dateStatusEl = document.getElementById('radar-date-status');
 
-      const releasesTotal = document.querySelectorAll('[data-radar-item="releases"]').length;
-      const securityTotal = document.querySelectorAll('[data-radar-item="security"]').length;
       const archiveTotal = document.querySelectorAll('[data-radar-item="archive"]').length;
 
-      let activeView = 'all';
+      let activeView = 'repos';
       let activeSub = 'ALL';
       let activeSort = 'gain';
       let newbornOnly = false;
@@ -624,9 +459,6 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
         if (!subFiltersWrap) return;
         const cats = [...new Set((repos || []).map((r) => r.category).filter(Boolean))];
         subFiltersWrap.querySelectorAll('[data-for-view="repos"]').forEach((el) => el.remove());
-        const insertBeforeEl =
-          subFiltersWrap.querySelector('[data-for-view="releases"]') ||
-          subFiltersWrap.querySelector('[data-for-view="security"]');
         cats.forEach((cat) => {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -638,7 +470,7 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
             activeSub = `cat:${cat}`;
             applyFilters();
           });
-          subFiltersWrap.insertBefore(btn, insertBeforeEl || null);
+          subFiltersWrap.appendChild(btn);
         });
       };
 
@@ -739,14 +571,6 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
         }
 
         getSubBtns().forEach((btn) => {
-          const forView = btn.getAttribute('data-for-view');
-          const onlyExact = btn.getAttribute('data-only-exact') === 'true';
-          const showChip = !forView
-            ? true
-            : onlyExact
-              ? activeView === forView
-              : activeView === 'all' || activeView === forView;
-          btn.style.display = showChip ? '' : 'none';
           const isAct = btn.getAttribute('data-subfilter') === activeSub;
           btn.classList.toggle('is-active', isAct);
           btn.classList.toggle('badge-accent', isAct);
@@ -756,12 +580,10 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
         sortRepoNodes();
 
         let repoVisible = 0;
-        let relVisible = 0;
-        let secVisible = 0;
         let archiveVisible = 0;
 
         document.querySelectorAll('[data-radar-item="repos"]').forEach((el) => {
-          const viewOk = activeView === 'all' || activeView === 'repos';
+          const viewOk = activeView === 'repos';
           const subOk =
             activeSub === 'ALL' ||
             (activeSub.startsWith('cat:') && el.getAttribute('data-cat') === activeSub.slice(4));
@@ -773,28 +595,6 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
           if (show) repoVisible += 1;
         });
 
-        document.querySelectorAll('[data-radar-item="releases"]').forEach((el) => {
-          const viewOk = activeView === 'all' || activeView === 'releases';
-          const subOk =
-            activeSub === 'ALL' ||
-            (activeSub.startsWith('rel:') && el.getAttribute('data-rel-group') === activeSub.slice(4));
-          const qOk = !q || (el.getAttribute('data-search') || '').includes(q);
-          const show = viewOk && subOk && qOk;
-          el.style.display = show ? '' : 'none';
-          if (show) relVisible += 1;
-        });
-
-        document.querySelectorAll('[data-radar-item="security"]').forEach((el) => {
-          const viewOk = activeView === 'all' || activeView === 'security';
-          const subOk =
-            activeSub === 'ALL' ||
-            (activeSub.startsWith('sev:') && el.getAttribute('data-sev') === activeSub.slice(4));
-          const qOk = !q || (el.getAttribute('data-search') || '').includes(q);
-          const show = viewOk && subOk && qOk;
-          el.style.display = show ? '' : 'none';
-          if (show) secVisible += 1;
-        });
-
         document.querySelectorAll('[data-radar-item="archive"]').forEach((el) => {
           const viewOk = activeView === 'archive';
           const qOk = !q || (el.getAttribute('data-search') || '').includes(q);
@@ -804,33 +604,19 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
         });
 
         if (repoSection) {
-          const keepForNewborn = activeView === 'repos' && newbornOnly;
-          repoSection.style.display =
-            activeView !== 'archive' && (repoVisible > 0 || keepForNewborn) ? '' : 'none';
-        }
-        if (relSection) {
-          const showRelEmpty = activeView === 'releases' && releasesTotal === 0;
-          relSection.style.display =
-            activeView !== 'archive' && (relVisible > 0 || showRelEmpty) ? '' : 'none';
-        }
-        if (secSection) {
-          secSection.style.display = activeView !== 'archive' && secVisible > 0 ? '' : 'none';
+          repoSection.style.display = activeView === 'repos' && (repoVisible > 0 || newbornOnly) ? '' : 'none';
         }
         if (archiveSection) {
           archiveSection.style.display = activeView === 'archive' ? '' : 'none';
         }
 
         if (repoCountEl) repoCountEl.textContent = `共 ${repoVisible} 项`;
-        if (relCountEl) relCountEl.textContent = `共 ${relVisible} 项`;
-        if (secCountEl) secCountEl.textContent = `共 ${secVisible} 条`;
         if (archiveCountEl) archiveCountEl.textContent = `共 ${archiveVisible} 项`;
 
         const showEmpty =
           activeView === 'archive'
             ? archiveTotal > 0 && archiveVisible === 0
-            : activeView === 'releases'
-              ? releasesTotal > 0 && relVisible === 0
-              : repoVisible + relVisible + secVisible === 0;
+            : repoVisible === 0;
         if (emptyEl) emptyEl.style.display = showEmpty ? '' : 'none';
       };
 
@@ -876,10 +662,9 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
               : `HISTORICAL SNAPSHOT · 历史榜单 Top 20（${date}）`;
         }
         if (tabReposCountEl) tabReposCountEl.textContent = String(reposForDate.length);
-        if (allCountEl) allCountEl.textContent = String(reposForDate.length + releasesTotal + securityTotal);
 
         activeSub = 'ALL';
-        if (activeView === 'archive' || activeView === 'security' || activeView === 'releases') {
+        if (activeView === 'archive') {
           setView('repos');
         }
         applyFilters();
@@ -887,7 +672,7 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
 
       viewBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
-          setView(btn.getAttribute('data-radar-view') || 'all');
+          setView(btn.getAttribute('data-radar-view') || 'repos');
           applyFilters();
         });
       });

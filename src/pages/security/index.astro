@@ -1,0 +1,351 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import radarData from '../../data/radar.json';
+
+interface RadarRelease {
+  repo: string;
+  name: string;
+  group: string;
+  tag: string;
+  publishedAt: string;
+  url: string;
+  summary: string;
+  isSecurityFix?: boolean;
+  isBreaking?: boolean;
+}
+
+interface RadarAdvisory {
+  id: string;
+  cve: string;
+  packageName: string;
+  ecosystem: string;
+  severity: string;
+  summary: string;
+  fixedVersion: string;
+  published: string;
+  url: string;
+}
+
+const releases: RadarRelease[] = ((radarData as { releases?: RadarRelease[] }).releases || []) as RadarRelease[];
+const advisories: RadarAdvisory[] = (radarData.advisories || []) as RadarAdvisory[];
+
+function formatShanghaiTime(iso: string): string {
+  if (!iso) return '待同步';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 16);
+  const parts = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value || '';
+  return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')} UTC+8`;
+}
+
+const severityLabel: Record<string, string> = {
+  CRITICAL: '严重',
+  HIGH: '高危',
+  MODERATE: '中危',
+  LOW: '低危',
+  UNKNOWN: '未分级',
+};
+
+const updatedLabel = formatShanghaiTime(radarData.updatedAt);
+const highCriticalCount = advisories.filter(
+  (a) => a.severity === 'CRITICAL' || a.severity === 'HIGH'
+).length;
+const severities = ['CRITICAL', 'HIGH', 'MODERATE', 'LOW'].filter((s) =>
+  advisories.some((a) => a.severity === s)
+);
+const releaseGroups = [...new Set(releases.map((r) => r.group))];
+---
+
+<BaseLayout
+  title="SDK 发版与安全监控"
+  description="每日自动追踪 12 个核心 Agent / MCP SDK 稳定发版与 10 个生产高频包的 OSV.dev 安全漏洞通告。"
+>
+  <div class="container">
+    <header class="page-header">
+      <div class="page-eyebrow">DEPENDENCY &amp; SECURITY WATCH · 每日自动监控</div>
+      <h1 class="page-title">Agent / MCP 依赖发版与安全监控</h1>
+      <p class="page-desc">
+        面向生产级 Agent 技术栈，由 GitHub Actions 每日北京时间 09:00 自动汇总 10 个高频依赖的 OSV.dev 安全漏洞通告与 12 个核心 SDK / 框架的稳定发版日志，一站回答「有没有漏洞」与「该升哪个版本」。
+      </p>
+      <div class="radar-stats">
+        <span class="mono">最近同步：<strong>{updatedLabel}</strong></span>
+        <span class="article-meta-dot" aria-hidden="true">·</span>
+        <span class="mono">安全漏洞通告：<strong>{advisories.length}</strong></span>
+        <span class="article-meta-dot" aria-hidden="true">·</span>
+        <span class="mono">高危/严重：<strong>{highCriticalCount}</strong></span>
+        <span class="article-meta-dot" aria-hidden="true">·</span>
+        <span class="mono">核心 SDK 发版：<strong>{releases.length}</strong></span>
+      </div>
+    </header>
+
+    <!-- Controls -->
+    <section class="radar-controls" aria-label="发版与安全筛选控制">
+      <div class="radar-tabs-row">
+        <div class="pillar-bar" style="border-bottom:none;padding-bottom:0" role="tablist">
+          <button type="button" role="tab" aria-selected="true" class="pillar-btn is-active" data-sec-view="all">
+            <span>全部监控</span>
+            <span class="pillar-count">{advisories.length + releases.length}</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="pillar-btn" data-sec-view="security">
+            <span>安全漏洞通告</span>
+            <span class="pillar-count">{advisories.length}</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="pillar-btn" data-sec-view="releases">
+            <span>SDK 发版雷达</span>
+            <span class="pillar-count">{releases.length}</span>
+          </button>
+        </div>
+
+        <input
+          id="sec-search"
+          class="radar-search-input"
+          type="search"
+          placeholder="筛选 CVE、包名或 SDK..."
+          aria-label="筛选安全通告与 SDK 发版"
+        />
+      </div>
+
+      <div class="radar-subfilters" id="sec-subfilters">
+        <button type="button" class="badge badge-accent radar-chip is-active" data-sec-sub="ALL">全部</button>
+        {severities.map((sev) => (
+          <button
+            type="button"
+            class="badge badge-subtle radar-chip"
+            data-sec-sub={`sev:${sev}`}
+            data-for-view="security"
+          >
+            {severityLabel[sev] || sev}
+          </button>
+        ))}
+        {releaseGroups.map((grp) => (
+          <button
+            type="button"
+            class="badge badge-subtle radar-chip"
+            data-sec-sub={`rel:${grp}`}
+            data-for-view="releases"
+            data-only-exact="true"
+            style="display:none"
+          >
+            {grp}
+          </button>
+        ))}
+      </div>
+    </section>
+
+    <!-- Section 1: Security Advisories -->
+    <section class="radar-section" id="sec-advisories-section" aria-label="OSV.dev 安全漏洞通告">
+      <div class="section-head">
+        <span>SECURITY ADVISORIES · OSV.dev 漏洞与修复版本</span>
+        <span id="sec-adv-count" style="white-space:nowrap;flex-shrink:0">共 {advisories.length} 条</span>
+      </div>
+
+      <div class="radar-sec-list" id="sec-adv-list">
+        {advisories.map((adv) => (
+          <a
+            class="radar-sec-card"
+            href={adv.url}
+            target="_blank"
+            rel="noopener"
+            data-sec-item="security"
+            data-sev={adv.severity}
+            data-search={`${adv.id} ${adv.cve} ${adv.packageName} ${adv.ecosystem} ${adv.summary} ${adv.severity}`.toLowerCase()}
+          >
+            <div class="radar-sec-top">
+              <div class="radar-sec-ids">
+                <span class={`sev-badge sev-${adv.severity.toLowerCase()}`}>
+                  {severityLabel[adv.severity] || adv.severity}
+                </span>
+                <span class="mono radar-adv-id">{adv.cve || adv.id}</span>
+                <span class="badge badge-subtle">{adv.ecosystem} · {adv.packageName}</span>
+              </div>
+              <span class="mono radar-adv-date">{adv.published}</span>
+            </div>
+            <p class="radar-sec-summary">{adv.summary}</p>
+            <div class="radar-card-foot mono">
+              <span>
+                {adv.fixedVersion ? `修复版本：>= ${adv.fixedVersion}` : `通告编号：${adv.id}`}
+              </span>
+              <span style="color:var(--accent)">查看详情与修复建议 ↗</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- Section 2: Core Agent / MCP SDK Releases -->
+    <section class="radar-section" id="sec-releases-section" aria-label="核心 Agent 与 MCP 框架稳定发版">
+      <div class="section-head">
+        <span>SDK RELEASES · 核心 Agent / MCP 框架稳定发版</span>
+        <span id="sec-rel-count" style="white-space:nowrap;flex-shrink:0">共 {releases.length} 项</span>
+      </div>
+
+      {releases.length > 0 ? (
+        <div class="radar-release-grid" id="sec-release-grid">
+          {releases.map((rel) => (
+            <a
+              class="radar-release-card"
+              href={rel.url}
+              target="_blank"
+              rel="noopener"
+              data-sec-item="releases"
+              data-rel-group={rel.group}
+              data-search={`${rel.name} ${rel.repo} ${rel.group} ${rel.tag} ${rel.summary}`.toLowerCase()}
+            >
+              <div>
+                <div class="radar-release-head">
+                  <div class="radar-head-left">
+                    <span class="badge badge-subtle">{rel.group}</span>
+                    <span class="radar-version-pill mono">{rel.tag}</span>
+                    {rel.isSecurityFix && <span class="sev-badge sev-high">安全修复</span>}
+                    {rel.isBreaking && <span class="sev-badge sev-moderate">破坏性变更</span>}
+                  </div>
+                  <span class="mono radar-adv-date">{rel.publishedAt}</span>
+                </div>
+                <div class="radar-release-title-row">
+                  <h2 class="radar-release-title">{rel.name}</h2>
+                  <span class="radar-release-repo mono">{rel.repo}</span>
+                </div>
+                <p class="radar-repo-desc">{rel.summary}</p>
+              </div>
+              <div class="radar-card-foot mono">
+                <span>稳定发布版 · {rel.publishedAt}</span>
+                <span style="color:var(--accent)">GitHub Release ↗</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <div class="surface-panel" style="text-align:center;padding:28px 20px;color:var(--text-muted);font-size:0.88rem">
+          发版数据待 GitHub Actions 下次同步（本地无 Token 环境下跳过限流接口）。
+        </div>
+      )}
+    </section>
+
+    <div id="sec-empty" class="surface-panel" style="display:none;text-align:center;padding:36px 20px;color:var(--text-muted);font-size:0.9rem">
+      未找到符合当前筛选条件的通告或发版记录，请尝试清空关键词或切换分类。
+    </div>
+
+    <div class="archive-strip">
+      <span>想发现全站近期爆发的开源新项目与黑马仓库？</span>
+      <div class="archive-strip-links">
+        <a href="/radar/">GitHub 昨日升星 Top 20 →</a>
+        <a href="/resources/">工程师工具箱</a>
+        <a href="/">精选深度文章</a>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline>
+    (() => {
+      const viewBtns = document.querySelectorAll('[data-sec-view]');
+      const subBtns = document.querySelectorAll('[data-sec-sub]');
+      const searchInput = document.getElementById('sec-search');
+      const advSection = document.getElementById('sec-advisories-section');
+      const relSection = document.getElementById('sec-releases-section');
+      const advCountEl = document.getElementById('sec-adv-count');
+      const relCountEl = document.getElementById('sec-rel-count');
+      const emptyEl = document.getElementById('sec-empty');
+
+      const releasesTotal = document.querySelectorAll('[data-sec-item="releases"]').length;
+
+      let activeView = 'all';
+      let activeSub = 'ALL';
+      let query = '';
+
+      const applyFilters = () => {
+        const q = query.trim().toLowerCase();
+
+        subBtns.forEach((btn) => {
+          const forView = btn.getAttribute('data-for-view');
+          const onlyExact = btn.getAttribute('data-only-exact') === 'true';
+          const showChip = !forView
+            ? true
+            : onlyExact
+              ? activeView === forView
+              : activeView === 'all' || activeView === forView;
+          btn.style.display = showChip ? '' : 'none';
+          const isAct = btn.getAttribute('data-sec-sub') === activeSub;
+          btn.classList.toggle('is-active', isAct);
+          btn.classList.toggle('badge-accent', isAct);
+          btn.classList.toggle('badge-subtle', !isAct);
+        });
+
+        let advVisible = 0;
+        let relVisible = 0;
+
+        document.querySelectorAll('[data-sec-item="security"]').forEach((el) => {
+          const viewOk = activeView === 'all' || activeView === 'security';
+          const subOk =
+            activeSub === 'ALL' ||
+            (activeSub.startsWith('sev:') && el.getAttribute('data-sev') === activeSub.slice(4));
+          const qOk = !q || (el.getAttribute('data-search') || '').includes(q);
+          const show = viewOk && subOk && qOk;
+          el.style.display = show ? '' : 'none';
+          if (show) advVisible += 1;
+        });
+
+        document.querySelectorAll('[data-sec-item="releases"]').forEach((el) => {
+          const viewOk = activeView === 'all' || activeView === 'releases';
+          const subOk =
+            activeSub === 'ALL' ||
+            (activeSub.startsWith('rel:') && el.getAttribute('data-rel-group') === activeSub.slice(4));
+          const qOk = !q || (el.getAttribute('data-search') || '').includes(q);
+          const show = viewOk && subOk && qOk;
+          el.style.display = show ? '' : 'none';
+          if (show) relVisible += 1;
+        });
+
+        if (advSection) advSection.style.display = advVisible > 0 ? '' : 'none';
+        if (relSection) {
+          const showRelEmpty = activeView === 'releases' && releasesTotal === 0;
+          relSection.style.display = relVisible > 0 || showRelEmpty ? '' : 'none';
+        }
+        if (advCountEl) advCountEl.textContent = `共 ${advVisible} 条`;
+        if (relCountEl) relCountEl.textContent = `共 ${relVisible} 项`;
+
+        const showEmpty =
+          activeView === 'releases'
+            ? releasesTotal > 0 && relVisible === 0
+            : advVisible + relVisible === 0;
+        if (emptyEl) emptyEl.style.display = showEmpty ? '' : 'none';
+      };
+
+      viewBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeView = btn.getAttribute('data-sec-view') || 'all';
+          activeSub = 'ALL';
+          viewBtns.forEach((b) => {
+            const act = b === btn;
+            b.classList.toggle('is-active', act);
+            b.setAttribute('aria-selected', String(act));
+          });
+          applyFilters();
+        });
+      });
+
+      subBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeSub = btn.getAttribute('data-sec-sub') || 'ALL';
+          applyFilters();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          query = e.target.value || '';
+          applyFilters();
+        });
+      }
+
+      applyFilters();
+    })();
+  </script>
+</BaseLayout>

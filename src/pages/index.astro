@@ -56,7 +56,7 @@ const categoryTabs = [
             <span aria-hidden="true">→</span>
           </a>
           <a class="hero-roadmap-link" href="/radar/" style="color:var(--text-secondary);font-weight:500">
-            <span>每日工程与安全雷达</span>
+            <span>每日开源热榜</span>
             <span aria-hidden="true">↗</span>
           </a>
         </div>
@@ -165,7 +165,8 @@ const categoryTabs = [
         首页仅保留 {featuredPosts.length} 篇生产级 Agent 核心实战（{archivedCount} 篇早期通识与跨界文章已完整保留于归档）
       </span>
       <div class="archive-strip-links">
-        <a href="/radar/">每日工程雷达 →</a>
+        <a href="/radar/">开源热榜 →</a>
+        <a href="/security/">SDK 安全监控</a>
         <a href={`/categories/${encodeURIComponent(ARCHIVE_CATEGORY)}/`}>{ARCHIVE_CATEGORY}（{archivedCount}）</a>
         <a href="/archives/">全部归档（{allPosts.length}）</a>
       </div>
