@@ -1,1 +1,53 @@
-{"name":"FullStack AI - 生产级 AI 应用工程","short_name":"FullStack AI","description":"专注生产级 AI 应用工程，拆解 AI Agent、MCP 协议、RAG 检索评测、流式状态管理与 AI 编程工作流落地实践。","start_url":"/","display":"standalone","orientation":"portrait-primary","background_color":"#f6f5f1","theme_color":"#234e70","lang":"zh-CN","scope":"/","icons":[{"src":"/img/web-app-manifest-192x192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"/img/web-app-manifest-512x512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}],"shortcuts":[{"name":"首页","url":"/","description":"精选实战文章","icons":[{"src":"/img/web-app-manifest-192x192.png","sizes":"192x192"}]},{"name":"实战路线","url":"/wiki/","description":"生产级 AI 应用工程路线图","icons":[{"src":"/img/web-app-manifest-192x192.png","sizes":"192x192"}]},{"name":"归档","url":"/archives/","description":"全部 25 篇文章时间归档","icons":[{"src":"/img/web-app-manifest-192x192.png","sizes":"192x192"}]}],"categories":["AI应用工程","TypeScript","全栈工程","AI Agent"],"screenshots":[{"src":"/images/homepage-banner.webp","sizes":"1920x1080","type":"image/webp"}]}
+{
+  "name": "FullStack AI - 生产级 Agent 系统工程",
+  "short_name": "FullStack AI",
+  "description": "专注生产级 Agent 系统工程，拆解 Harness 驾驭骨架、Context 预算与记忆、MCP 工具契约、RAG 检索评测及流式状态机。",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#faf7f2",
+  "theme_color": "#9e361e",
+  "lang": "zh-CN",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/img/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/img/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "首页",
+      "url": "/",
+      "description": "精选实战文章",
+      "icons": [{ "src": "/img/web-app-manifest-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "实战路线",
+      "url": "/wiki/",
+      "description": "五层架构实战路线",
+      "icons": [{ "src": "/img/web-app-manifest-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "开源热榜 Top 20",
+      "url": "/radar/",
+      "description": "GitHub 昨日升星 Top 20 与历史归档",
+      "icons": [{ "src": "/img/web-app-manifest-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "SDK 发版与安全",
+      "url": "/security/",
+      "description": "核心 Agent/MCP 发版与 OSV 安全通告",
+      "icons": [{ "src": "/img/web-app-manifest-192x192.png", "sizes": "192x192" }]
+    }
+  ],
+  "categories": ["AI Agent", "Harness Engineering", "TypeScript", "MCP"]
+}
