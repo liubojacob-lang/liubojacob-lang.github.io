@@ -4,8 +4,10 @@ dist/
 # generated types
 .astro/
 
-# local radar fallback cache
+# local radar fallback cache & isolated history data
 .cache/
+.radar-data/
+public/radar-history/
 
 # dependencies
 node_modules/

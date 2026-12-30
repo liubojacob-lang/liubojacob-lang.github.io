@@ -1560,6 +1560,192 @@ html[data-theme="dark"] .sev-moderate {
   border-color: rgba(250, 204, 21, 0.3);
 }
 
+/* Radar History Selector & Permanent Archive (>90d) */
+.radar-history-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.radar-history-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+}
+
+.radar-history-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.radar-date-select {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  outline: none;
+  cursor: pointer;
+}
+
+.radar-date-select:focus {
+  border-color: var(--accent);
+}
+
+.radar-date-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.radar-date-pill {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.radar-date-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.radar-date-pill.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
+.radar-date-status {
+  font-size: 0.74rem;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.radar-doc-link {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.radar-doc-link:hover {
+  text-decoration: underline;
+}
+
+.radar-archive-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.radar-archive-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.radar-archive-actions a {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.radar-archive-actions a:hover {
+  text-decoration: underline;
+}
+
+.radar-archive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.radar-archive-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 13px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.radar-archive-row:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.radar-archive-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.radar-archive-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-heading);
+  word-break: break-word;
+}
+
+.radar-archive-row:hover .radar-archive-name {
+  color: var(--accent);
+}
+
+.radar-archive-url {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.radar-archive-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
 /* Typographic Monogram for Reference Links (/link/) */
 .flink-monogram {
   font-family: var(--font-mono);
@@ -1588,6 +1774,10 @@ html[data-theme="dark"] .sev-moderate {
   .radar-search-input {
     flex: 1 1 100%;
     width: 100%;
+  }
+
+  .radar-history-bar {
+    padding: 10px 12px;
   }
 
   .hero-grid {

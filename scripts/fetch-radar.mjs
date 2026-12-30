@@ -1,8 +1,13 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { syncRadarHistory } from './radar-archive.mjs';
 
 const DATA_PATH = path.resolve(process.cwd(), 'src/data/radar.json');
 const CACHE_PATH = path.resolve(process.cwd(), '.cache/radar-last-good.json');
+const HISTORY_DIR = path.resolve(process.cwd(), process.env.RADAR_HISTORY_DIR || 'public/radar-history');
+const ARCHIVE_DOC_PATH = process.env.RADAR_ARCHIVE_DOC
+  ? path.resolve(process.cwd(), process.env.RADAR_ARCHIVE_DOC)
+  : '';
 
 const CURATED_PACKAGES = [
   { name: '@modelcontextprotocol/sdk', ecosystem: 'npm' },
@@ -429,6 +434,16 @@ async function main() {
   await fs.writeFile(CACHE_PATH, serialized, 'utf-8');
   console.log(
     `[radar] Saved ${nextRepos.length} repos (fetched ${repos.length}) and ${nextAdvisories.length} advisories (fetched ${advisories.length}) to ${DATA_PATH} and ${CACHE_PATH}`
+  );
+
+  const hist = await syncRadarHistory({
+    historyDir: HISTORY_DIR,
+    archiveDocPath: ARCHIVE_DOC_PATH,
+    payload,
+    retentionDays: 90,
+  });
+  console.log(
+    `[radar] History synced: ${hist.retainedDays}d retained, ${hist.expiredFilesCount} expired rolled over, ${hist.archivedRepoCount} archived repos`
   );
 }
 

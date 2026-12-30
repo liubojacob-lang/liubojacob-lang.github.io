@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -41,10 +41,61 @@ jobs:
           restore-keys: |
             radar-snapshot-
 
+      - name: Checkout radar-data branch (create orphan if missing)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf .radar-data public/radar-history
+          if git ls-remote --exit-code --heads origin radar-data >/dev/null 2>&1; then
+            git clone --branch radar-data --single-branch --depth 1 "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .radar-data
+            if [ -d .radar-data/history ]; then
+              mkdir -p public/radar-history
+              cp -r .radar-data/history/. public/radar-history/
+            fi
+          else
+            mkdir -p .radar-data
+            git -C .radar-data init -b radar-data
+            git -C .radar-data remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          fi
+
       - name: Refresh Engineering & Security Radar data
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RADAR_HISTORY_DIR: public/radar-history
+          RADAR_ARCHIVE_DOC: .radar-data/docs/radar-archive.md
         run: node scripts/fetch-radar.mjs
+
+      - name: Persist 90-day history & archive to radar-data branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -d public/radar-history ]; then
+            rm -rf .radar-data/history
+            mkdir -p .radar-data/history
+            cp -r public/radar-history/. .radar-data/history/
+          fi
+          if [ ! -f .radar-data/README.md ]; then
+            cat <<'EOF' > .radar-data/README.md
+          # radar-data
+
+          此分支由 GitHub Actions 自动维护，与 `main` 分支完全隔离，用于存放：
+
+          - `history/`：近 90 天 GitHub 昨日升星 Top 20 完整每日 JSON 快照、`index.json` 与 `archive.json`
+          - `docs/radar-archive.md`：超过 90 天自动转存的永久项目名称与地址归档文档
+
+          在线浏览：https://liubojacob-lang.github.io/radar/
+          EOF
+          fi
+          STAT_DATE=$(node -e "console.log(JSON.parse(require('fs').readFileSync('src/data/radar.json','utf8')).statDate || '')")
+          git -C .radar-data config user.name "github-actions[bot]"
+          git -C .radar-data config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C .radar-data add -A
+          if [ -n "$(git -C .radar-data status --porcelain)" ]; then
+            git -C .radar-data commit -m "chore(radar): archive ${STAT_DATE:-daily} snapshot"
+            git -C .radar-data push origin HEAD:radar-data
+          else
+            echo "No changes to radar-data branch."
+          fi
 
       - name: Build Astro site
         run: npm run build
