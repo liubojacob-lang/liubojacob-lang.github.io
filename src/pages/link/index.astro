@@ -1,19 +1,285 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import pages from '../../data/legacy_pages.json';
+import { SITE } from '../../lib/posts';
 
-const page = pages.link;
+interface LinkEntry {
+  monogram: string;
+  name: string;
+  url: string;
+  desc: string;
+}
+
+interface LinkGroup {
+  id: string;
+  title: string;
+  subtitle: string;
+  items: LinkEntry[];
+}
+
+const LINK_GROUPS: LinkGroup[] = [
+  {
+    id: 'friends',
+    title: '友情链接',
+    subtitle: '同行朋友与长期交流的独立技术博客',
+    items: [
+      {
+        monogram: 'AU',
+        name: 'Aureole',
+        url: 'https://blog.040588.xyz/',
+        desc: '聚焦 AI 工程实践、系统安全与自动化技术雷达的独立博客',
+      },
+    ],
+  },
+  {
+    id: 'engineering-teams',
+    title: '一线 AI 工程团队博客',
+    subtitle: '大厂工程团队发布的一手 Agent 架构、运行时与生产复盘',
+    items: [
+      {
+        monogram: 'AE',
+        name: 'Anthropic Engineering',
+        url: 'https://www.anthropic.com/engineering',
+        desc: 'Agent 架构、Harness 工程、Context 治理与工具设计一线实战',
+      },
+      {
+        monogram: 'CF',
+        name: 'Cloudflare Blog',
+        url: 'https://blog.cloudflare.com/',
+        desc: '边缘运行时、Agents SDK、安全沙箱与大规模基础设施硬核拆解',
+      },
+      {
+        monogram: 'VC',
+        name: 'Vercel Blog',
+        url: 'https://vercel.com/blog',
+        desc: 'AI SDK、流式交互协议、TypeScript 全栈架构与性能工程实践',
+      },
+      {
+        monogram: 'LC',
+        name: 'LangChain Blog',
+        url: 'https://blog.langchain.com/',
+        desc: 'Context Engineering、长程 Agent 记忆、评测基准与生产落地复盘',
+      },
+      {
+        monogram: 'MF',
+        name: 'Martin Fowler · GenAI',
+        url: 'https://martinfowler.com/articles/exploring-gen-ai.html',
+        desc: '软件工程大师视角下的 Coding Agent、架构演进与工程质量护栏',
+      },
+    ],
+  },
+  {
+    id: 'independent-authors',
+    title: '独立 AI 工程标杆作者',
+    subtitle: '值得长期订阅阅读的系统工程、评测与大模型原理作者',
+    items: [
+      {
+        monogram: 'LW',
+        name: "Lil'Log (Lilian Weng)",
+        url: 'https://lilianweng.github.io/',
+        desc: '极具深度的 LLM Agent、奖励模型、记忆与安全系统综述',
+      },
+      {
+        monogram: 'CH',
+        name: 'Chip Huyen',
+        url: 'https://huyenchip.com/blog/',
+        desc: 'AI Systems Engineering 系统设计、评测与生产运维经典论述',
+      },
+      {
+        monogram: 'EY',
+        name: 'Eugene Yan',
+        url: 'https://eugeneyan.com/',
+        desc: 'LLM 应用模式、护栏设计、检索重排与在线实验工程复盘',
+      },
+      {
+        monogram: 'HH',
+        name: 'Hamel Husain',
+        url: 'https://hamel.dev/',
+        desc: '以错误分析为核心的 AI Evals 评测体系与回归实践',
+      },
+      {
+        monogram: 'SW',
+        name: 'Simon Willison',
+        url: 'https://simonwillison.net/',
+        desc: '高频追踪 LLM 工具生态、提示词注入安全与工程实验记录',
+      },
+      {
+        monogram: 'SR',
+        name: 'Ahead of AI (Sebastian Raschka)',
+        url: 'https://magazine.sebastianraschka.com/',
+        desc: '大模型训练推理机理、开源权重评测与架构演进深度解析',
+      },
+      {
+        monogram: 'LS',
+        name: 'Latent Space',
+        url: 'https://www.latent.space/',
+        desc: '聚焦 AI Engineer 工程体系、Agent 基准与一线团队访谈长文',
+      },
+    ],
+  },
+];
+
+const SITE_CARD = {
+  name: SITE.title,
+  tagline: SITE.tagline,
+  url: `${SITE.url}/`,
+  icon: `${SITE.url}/img/favicon.svg`,
+};
+
+const SITE_CARD_TEXT = [
+  `名称：${SITE_CARD.name}`,
+  `简介：${SITE_CARD.tagline}`,
+  `地址：${SITE_CARD.url}`,
+  `图标：${SITE_CARD.icon}`,
+].join('\n');
+
+const APPLY_ISSUE_URL =
+  'https://github.com/liubojacob-lang/liubojacob-lang.github.io/issues/new?' +
+  new URLSearchParams({
+    title: '友链申请：你的站点名称',
+    body: [
+      '欢迎交换友链，请按以下格式补充你的站点信息：',
+      '',
+      '- **站点名称**：',
+      '- **站点地址**：https://',
+      '- **一句话简介**：',
+      '- **图标地址（可选）**：',
+      '- **是否已添加本站**：是 / 待添加',
+    ].join('\n'),
+  }).toString();
 ---
 
-<BaseLayout title={page.title} description="生产级 AI Engineering 标杆参考博客、作者与开放协议生态。">
+<BaseLayout
+  title="阅读源与友链"
+  description="同行朋友博客与长期追踪的一线 AI 工程团队、独立标杆作者阅读源，附本站名片与友链互换入口。"
+>
   <div class="container">
     <header class="page-header">
-      <div class="page-eyebrow">REFERENCES &amp; LINKS · 参考与友链</div>
-      <h1 class="page-title">{page.title}</h1>
+      <div class="page-eyebrow">BLOGROLL &amp; FRIENDS · 阅读源与友链</div>
+      <h1 class="page-title">阅读源与友链</h1>
+      <p class="page-desc">
+        只收录同行朋友站点与长期追踪的一线 AI 工程博客；协议文档与开发基建请移步「工具箱」。
+      </p>
     </header>
 
     <article class="surface-panel">
-      <div class="prose" set:html={page.html} />
+      <div class="prose">
+        {LINK_GROUPS.map((group) => (
+          <div class="flink">
+            <h2 id={group.id}>{group.title}</h2>
+            <div class="flink-desc">{group.subtitle}</div>
+            <div class="flink-list">
+              {group.items.map((item) => (
+                <div class="flink-list-item">
+                  <a href={item.url} rel="noopener" target="_blank" title={item.name}>
+                    <div class="flink-item-icon">
+                      <span class="flink-monogram">{item.monogram}</span>
+                    </div>
+                    <div class="flink-item-name">{item.name}</div>
+                    <div class="flink-item-desc">{item.desc}</div>
+                  </a>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <!-- Self-card & Friend Link Exchange -->
+      <section class="link-exchange-card" aria-label="本站名片与申请交换友链">
+        <div class="link-exchange-head">
+          <div class="link-exchange-brand">
+            <img
+              src="/img/favicon.svg?v=2"
+              width="28"
+              height="28"
+              alt="FullStack AI 徽标"
+              class="link-exchange-logo"
+            />
+            <div>
+              <h2 class="link-exchange-title">本站名片 &amp; 申请交换友链</h2>
+              <p class="link-exchange-sub">如果你也在持续记录 AI 系统工程、安全或全栈实践，欢迎互换链接。</p>
+            </div>
+          </div>
+        </div>
+
+        <dl class="link-self-grid">
+          <div class="link-self-item">
+            <dt class="link-self-label mono">站点名称</dt>
+            <dd class="link-self-value mono">{SITE_CARD.name}</dd>
+          </div>
+          <div class="link-self-item">
+            <dt class="link-self-label mono">一句话简介</dt>
+            <dd class="link-self-value">{SITE_CARD.tagline}</dd>
+          </div>
+          <div class="link-self-item">
+            <dt class="link-self-label mono">站点地址</dt>
+            <dd class="link-self-value mono">{SITE_CARD.url}</dd>
+          </div>
+          <div class="link-self-item">
+            <dt class="link-self-label mono">图标地址</dt>
+            <dd class="link-self-value mono">{SITE_CARD.icon}</dd>
+          </div>
+        </dl>
+
+        <div class="link-exchange-actions">
+          <button
+            type="button"
+            id="copy-site-card"
+            class="link-copy-btn mono"
+            data-copy-text={SITE_CARD_TEXT}
+          >
+            复制本站名片
+          </button>
+          <a
+            href={APPLY_ISSUE_URL}
+            class="link-apply-btn mono"
+            target="_blank"
+            rel="noopener"
+          >
+            申请交换友链 ↗
+          </a>
+        </div>
+      </section>
     </article>
+
+    <div class="archive-strip">
+      <span>需要查协议规范、SDK 文档或每日动态情报？</span>
+      <div class="archive-strip-links">
+        <a href="/resources/">Agent 工程师工具箱 →</a>
+        <a href="/radar/">开源热榜 Top 20</a>
+        <a href="/security/">SDK 发版与安全</a>
+      </div>
+    </div>
   </div>
+
+  <script is:inline>
+    (() => {
+      const btn = document.getElementById('copy-site-card');
+      if (!btn) return;
+      const defaultLabel = btn.textContent || '复制本站名片';
+      btn.addEventListener('click', async () => {
+        const text = btn.getAttribute('data-copy-text') || '';
+        let ok = false;
+        try {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        } catch (_) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            ok = document.execCommand('copy');
+            ta.remove();
+          } catch (__) {}
+        }
+        btn.textContent = ok ? '已复制 ✓' : '复制失败，请手动选中';
+        setTimeout(() => {
+          btn.textContent = defaultLabel;
+        }, 1800);
+      });
+    })();
+  </script>
 </BaseLayout>

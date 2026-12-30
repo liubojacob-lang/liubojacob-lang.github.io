@@ -594,6 +594,121 @@ html[data-theme="dark"] .astro-code span {
   color: var(--text-muted);
 }
 
+/* Self-Card & Friend Link Exchange (/link/) */
+.link-exchange-card {
+  margin-top: 28px;
+  padding: 20px 22px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-subtle);
+}
+
+.link-exchange-head {
+  margin-bottom: 14px;
+}
+
+.link-exchange-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.link-exchange-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.link-exchange-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.link-exchange-sub {
+  margin: 2px 0 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.link-self-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.link-self-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.link-self-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.link-self-value {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-primary);
+  word-break: break-all;
+}
+
+.link-exchange-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.link-copy-btn,
+.link-apply-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease, opacity 0.16s ease;
+}
+
+.link-copy-btn {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.link-copy-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.link-apply-btn {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.link-apply-btn:hover {
+  opacity: 0.9;
+}
+
 /* ==========================================================================
    Sticky Desktop Right Rail (TOC + Reading Progress + Editorial Notes)
    ========================================================================== */
@@ -892,7 +1007,8 @@ html[data-theme="dark"] .astro-code span {
 
   .related-grid,
   .prose .ed-card-grid,
-  .prose .flink-list {
+  .prose .flink-list,
+  .link-self-grid {
     grid-template-columns: 1fr;
   }
 
