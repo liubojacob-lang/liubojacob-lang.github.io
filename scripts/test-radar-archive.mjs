@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { daysBetween, syncRadarHistory } from './radar-archive.mjs';
+import { computeRepoTrends, daysBetween, syncRadarHistory } from './radar-archive.mjs';
 
 async function runTests() {
   const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'radar-archive-test-'));
@@ -174,7 +174,49 @@ async function runTests() {
     const emptyMd = await fs.readFile(emptyDoc, 'utf-8');
     assert.ok(emptyMd.includes('暂无超过 90 天的归档记录'));
 
-    console.log('ALL RADAR ARCHIVE TESTS PASSED (5/5 scenarios verified)');
+    // Scenario 6: Trend computation (Day-1, 3-day streak, 7d repeater, brand-new entry)
+    const day1Trends = computeRepoTrends(
+      [{ fullName: 'a/one' }, { fullName: 'b/two' }],
+      [],
+      '2026-12-29',
+      new Set()
+    );
+    assert.equal(day1Trends[0].hasHistoryContext, false);
+    assert.equal(day1Trends[0].isNewEntry, false);
+    assert.equal(day1Trends[0].streakDays, 1);
+    assert.equal(day1Trends[0].appearances7d, 1);
+
+    const multiTrends = computeRepoTrends(
+      [
+        { fullName: 'hot/streak3' },
+        { fullName: 'wave/repeat7d' },
+        { fullName: 'fresh/new-today' },
+        { fullName: 'acme/old-archived' },
+      ],
+      [
+        { date: '2026-12-28', repos: [{ fullName: 'hot/streak3' }] },
+        { date: '2026-12-27', repos: [{ fullName: 'hot/streak3' }] },
+        { date: '2026-12-24', repos: [{ fullName: 'wave/repeat7d' }] },
+      ],
+      '2026-12-29',
+      new Set(['acme/old-archived'])
+    );
+    const byName = Object.fromEntries(multiTrends.map((r) => [r.fullName, r]));
+    assert.deepEqual(
+      { s: byName['hot/streak3'].streakDays, a: byName['hot/streak3'].appearances7d, n: byName['hot/streak3'].isNewEntry, h: byName['hot/streak3'].hasHistoryContext },
+      { s: 3, a: 3, n: false, h: true }
+    );
+    assert.deepEqual(
+      { s: byName['wave/repeat7d'].streakDays, a: byName['wave/repeat7d'].appearances7d, n: byName['wave/repeat7d'].isNewEntry },
+      { s: 1, a: 2, n: false }
+    );
+    assert.deepEqual(
+      { s: byName['fresh/new-today'].streakDays, a: byName['fresh/new-today'].appearances7d, n: byName['fresh/new-today'].isNewEntry },
+      { s: 1, a: 1, n: true }
+    );
+    assert.equal(byName['acme/old-archived'].isNewEntry, false);
+
+    console.log('ALL RADAR ARCHIVE TESTS PASSED (6/6 scenarios verified)');
   } finally {
     await fs.rm(tmpRoot, { recursive: true, force: true });
   }

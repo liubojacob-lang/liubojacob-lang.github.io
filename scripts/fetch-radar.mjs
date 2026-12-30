@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { syncRadarHistory } from './radar-archive.mjs';
+import { daysBetween, syncRadarHistory } from './radar-archive.mjs';
 
 const DATA_PATH = path.resolve(process.cwd(), 'src/data/radar.json');
 const CACHE_PATH = path.resolve(process.cwd(), '.cache/radar-last-good.json');
@@ -20,6 +20,21 @@ const CURATED_PACKAGES = [
   { name: 'chromadb', ecosystem: 'PyPI' },
   { name: 'promptfoo', ecosystem: 'npm' },
   { name: '@anthropic-ai/sdk', ecosystem: 'npm' },
+];
+
+const CURATED_RELEASE_REPOS = [
+  { repo: 'modelcontextprotocol/typescript-sdk', name: 'MCP TypeScript SDK', group: 'MCP 协议', tagPattern: /^v?\d+\.\d+/ },
+  { repo: 'modelcontextprotocol/python-sdk', name: 'MCP Python SDK', group: 'MCP 协议', tagPattern: /^v?\d+\.\d+/ },
+  { repo: 'vercel/ai', name: 'Vercel AI SDK', group: 'Agent / 流式 SDK', tagPattern: /^ai@\d/ },
+  { repo: 'anthropics/anthropic-sdk-typescript', name: 'Anthropic TS SDK', group: '模型 SDK', tagPattern: /^(sdk-v|v)\d/ },
+  { repo: 'openai/openai-node', name: 'OpenAI Node SDK', group: '模型 SDK', tagPattern: /^v?\d+\.\d+/ },
+  { repo: 'langchain-ai/langgraph', name: 'LangGraph', group: 'Agent 编排', tagPattern: /^v?\d+\.\d+/ },
+  { repo: 'BerriAI/litellm', name: 'LiteLLM', group: '模型网关', tagPattern: /^v?\d+\.\d+/ },
+  { repo: 'promptfoo/promptfoo', name: 'Promptfoo', group: '评测与安全', tagPattern: /^v?\d+\.\d+/ },
+  { repo: 'langfuse/langfuse', name: 'Langfuse', group: '可观测与评测', tagPattern: /^v?\d+\.\d+/ },
+  { repo: 'e2b-dev/e2b', name: 'E2B Sandbox', group: '沙箱运行时', tagPattern: /^e2b@\d/ },
+  { repo: 'langgenius/dify', name: 'Dify', group: 'Agent 平台', tagPattern: /^v?\d+\.\d+/ },
+  { repo: 'run-llama/llama_index', name: 'LlamaIndex', group: '检索与 RAG', tagPattern: /^v?\d+\.\d+/ },
 ];
 
 const TRENDING_LANGUAGES = [
@@ -199,6 +214,8 @@ function parseTrendingHtml(html) {
       forks,
       starsToday,
       pushedAt: '',
+      createdAt: '',
+      license: '',
       topics: [],
     });
   }
@@ -230,6 +247,11 @@ async function enrichTopRepos(repos) {
       if (typeof data.stargazers_count === 'number') repo.stars = data.stargazers_count;
       if (typeof data.forks_count === 'number') repo.forks = data.forks_count;
       if (data.pushed_at) repo.pushedAt = String(data.pushed_at).slice(0, 10);
+      if (data.created_at) repo.createdAt = String(data.created_at).slice(0, 10);
+      const spdx = String(data.license?.spdx_id || '').trim();
+      if (spdx && spdx.toUpperCase() !== 'NOASSERTION') {
+        repo.license = spdx;
+      }
       if (Array.isArray(data.topics)) repo.topics = data.topics.slice(0, 5);
       enrichedCount += 1;
     } catch {
@@ -241,7 +263,7 @@ async function enrichTopRepos(repos) {
   }
 }
 
-async function fetchRepos() {
+async function fetchRepos(statDate) {
   const headers = {
     'User-Agent': 'Mozilla/5.0',
     Accept: 'text/html,application/xhtml+xml',
@@ -280,19 +302,27 @@ async function fetchRepos() {
     await enrichTopRepos(top20);
   }
 
-  return top20.map((repo, idx) => ({
-    rank: idx + 1,
-    fullName: repo.fullName,
-    url: repo.url,
-    description: repo.description,
-    language: repo.language,
-    stars: repo.stars,
-    forks: repo.forks,
-    starsToday: repo.starsToday,
-    pushedAt: repo.pushedAt || '',
-    topics: repo.topics || [],
-    category: classifyRepo(repo),
-  }));
+  return top20.map((repo, idx) => {
+    const surgePct = Number(((repo.starsToday / Math.max(1, repo.stars)) * 100).toFixed(1));
+    const ageDays = repo.createdAt ? Math.max(0, daysBetween(repo.createdAt, statDate)) : null;
+    return {
+      rank: idx + 1,
+      fullName: repo.fullName,
+      url: repo.url,
+      description: repo.description,
+      language: repo.language,
+      stars: repo.stars,
+      forks: repo.forks,
+      starsToday: repo.starsToday,
+      surgePct,
+      pushedAt: repo.pushedAt || '',
+      createdAt: repo.createdAt || '',
+      ageDays,
+      license: repo.license || '',
+      topics: repo.topics || [],
+      category: classifyRepo(repo),
+    };
+  });
 }
 
 function normalizeSeverity(vuln) {
@@ -379,6 +409,95 @@ async function fetchAdvisories() {
     .slice(0, 16);
 }
 
+function summarizeReleaseBody(body, fallbackName) {
+  const cleaned = String(body || '')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/\*\*|__/g, '')
+    .replace(/\s+by\s+@[\w-]+\s+in\s+https?:\/\/\S+/gi, '')
+    .split(/\r?\n/)
+    .map((line) =>
+      line
+        .trim()
+        .replace(/^#{1,6}\s*/, '')
+        .replace(/^[-*+]\s+/, '')
+        .replace(/^\*+|\*+$/g, '')
+        .trim()
+    )
+    .filter((line) => {
+      if (!line || line.length < 8) return false;
+      if (/^full changelog\s*:/i.test(line)) return false;
+      if (/^what'?s changed$/i.test(line)) return false;
+      if (/^new contributors$/i.test(line)) return false;
+      if (/^(patch|minor|major) changes$/i.test(line)) return false;
+      if (/^updated dependencies/i.test(line)) return false;
+      if (/^verify docker image signature/i.test(line)) return false;
+      if (/^(release notes|features|bug fixes|changes since .+|new \(experimental\))$/i.test(line)) return false;
+      if (/^v?\d+\.\d+\.\d+\s*\(\d{4}-\d{2}-\d{2}\)$/i.test(line)) return false;
+      if (/^\[\d{4}-\d{2}-\d{2}\]$/i.test(line)) return false;
+      if (/^https?:\/\//i.test(line)) return false;
+      if (/^[-*_]{3,}$/.test(line)) return false;
+      return true;
+    });
+
+  if (cleaned.length === 0) {
+    return `${fallbackName} 稳定版本已发布，点击查看完整变更日志。`;
+  }
+  const joined = cleaned.slice(0, 2).join(' · ').replace(/\s+/g, ' ').trim();
+  return joined.length > 170 ? `${joined.slice(0, 167)}...` : joined;
+}
+
+async function fetchReleases() {
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'FullStack-AI-Radar',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+
+  const results = [];
+  await runPool(CURATED_RELEASE_REPOS, 4, async (item) => {
+    const url = `https://api.github.com/repos/${item.repo}/releases?per_page=10`;
+    try {
+      const list = await fetchJsonWithTimeout(url, { headers }, 10000);
+      if (!Array.isArray(list) || list.length === 0) return;
+      const nonDraft = list.filter((r) => !r.draft);
+      const pick =
+        nonDraft.find((r) => !r.prerelease && item.tagPattern.test(String(r.tag_name || ''))) ||
+        nonDraft.find((r) => !r.prerelease) ||
+        nonDraft[0];
+      if (!pick) return;
+
+      const rawBody = String(pick.body || '');
+      const fullText = `${pick.name || ''} ${rawBody}`;
+      results.push({
+        repo: item.repo,
+        name: item.name,
+        group: item.group,
+        tag: String(pick.tag_name || ''),
+        publishedAt: String(pick.published_at || pick.created_at || '').slice(0, 10),
+        url: String(pick.html_url || `https://github.com/${item.repo}/releases`),
+        summary: summarizeReleaseBody(rawBody, item.name),
+        isSecurityFix: /security|cve-\d{4}|ghsa-|vulnerability/i.test(fullText),
+        isBreaking: /breaking\s*change|migration\s*guide/i.test(fullText),
+      });
+    } catch (err) {
+      console.warn(`[radar] Release fetch warning (${item.repo}): ${err.message}`);
+    }
+  });
+
+  console.log(`[radar] Fetched ${results.length}/${CURATED_RELEASE_REPOS.length} releases`);
+  return results.sort(
+    (a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || '') || a.name.localeCompare(b.name)
+  );
+}
+
 async function readJsonFile(filePath) {
   try {
     const raw = await fs.readFile(filePath, 'utf-8');
@@ -391,8 +510,9 @@ async function readJsonFile(filePath) {
 function isValidSnapshot(data) {
   if (!data || typeof data !== 'object') return false;
   const hasRepos = Array.isArray(data.repos) && data.repos.length > 0;
+  const hasReleases = Array.isArray(data.releases) && data.releases.length > 0;
   const hasAdvisories = Array.isArray(data.advisories) && data.advisories.length > 0;
-  return hasRepos || hasAdvisories;
+  return hasRepos || hasReleases || hasAdvisories;
 }
 
 async function readExisting() {
@@ -402,7 +522,7 @@ async function readExisting() {
   ]);
   const candidates = [gitSnap, cacheSnap].filter(isValidSnapshot);
   if (candidates.length === 0) {
-    return { updatedAt: '', statDate: '', repos: [], advisories: [] };
+    return { updatedAt: '', statDate: '', repos: [], releases: [], advisories: [] };
   }
   candidates.sort((a, b) => (Date.parse(b.updatedAt || '') || 0) - (Date.parse(a.updatedAt || '') || 0));
   return candidates[0];
@@ -410,22 +530,43 @@ async function readExisting() {
 
 async function main() {
   const previous = await readExisting();
-  const [repos, advisories] = await Promise.all([fetchRepos(), fetchAdvisories()]);
+  const targetStatDate = getYesterdayShanghaiDate();
+  const [repos, releases, advisories] = await Promise.all([
+    fetchRepos(targetStatDate),
+    fetchReleases(),
+    fetchAdvisories(),
+  ]);
 
   const nextRepos = repos.length > 0 ? repos : previous.repos || [];
+  const nextReleases = releases.length > 0 ? releases : previous.releases || [];
   const nextAdvisories = advisories.length > 0 ? advisories : previous.advisories || [];
 
-  const updated = repos.length > 0 || advisories.length > 0;
-  const statDate = repos.length > 0
-    ? getYesterdayShanghaiDate()
-    : previous.statDate || getYesterdayShanghaiDate();
+  const updated = repos.length > 0 || releases.length > 0 || advisories.length > 0;
+  const statDate = repos.length > 0 ? targetStatDate : previous.statDate || targetStatDate;
   const payload = {
     updatedAt: updated ? new Date().toISOString() : previous.updatedAt || new Date().toISOString(),
     statDate,
-    sources: ['GitHub Trending Daily', 'GitHub REST API', 'OSV.dev Security Advisories'],
+    sources: [
+      'GitHub Trending Daily',
+      'GitHub REST API',
+      'GitHub Releases API',
+      'OSV.dev Security Advisories',
+    ],
     repos: nextRepos,
+    releases: nextReleases,
     advisories: nextAdvisories,
   };
+
+  // Annotate repos with streak/new-entry trends from prior history BEFORE writing radar.json & cache
+  const hist = await syncRadarHistory({
+    historyDir: HISTORY_DIR,
+    archiveDocPath: ARCHIVE_DOC_PATH,
+    payload,
+    retentionDays: 90,
+  });
+  if (Array.isArray(hist.annotatedRepos) && hist.annotatedRepos.length > 0) {
+    payload.repos = hist.annotatedRepos;
+  }
 
   const serialized = JSON.stringify(payload, null, 2) + '\n';
   await fs.mkdir(path.dirname(DATA_PATH), { recursive: true });
@@ -433,15 +574,8 @@ async function main() {
   await fs.mkdir(path.dirname(CACHE_PATH), { recursive: true });
   await fs.writeFile(CACHE_PATH, serialized, 'utf-8');
   console.log(
-    `[radar] Saved ${nextRepos.length} repos (fetched ${repos.length}) and ${nextAdvisories.length} advisories (fetched ${advisories.length}) to ${DATA_PATH} and ${CACHE_PATH}`
+    `[radar] Saved ${payload.repos.length} repos (fetched ${repos.length}), ${nextReleases.length} releases (fetched ${releases.length}), and ${nextAdvisories.length} advisories (fetched ${advisories.length}) to ${DATA_PATH} and ${CACHE_PATH}`
   );
-
-  const hist = await syncRadarHistory({
-    historyDir: HISTORY_DIR,
-    archiveDocPath: ARCHIVE_DOC_PATH,
-    payload,
-    retentionDays: 90,
-  });
   console.log(
     `[radar] History synced: ${hist.retainedDays}d retained, ${hist.expiredFilesCount} expired rolled over, ${hist.archivedRepoCount} archived repos`
   );

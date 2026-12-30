@@ -80,6 +80,83 @@ async function readJsonSafe(filePath) {
   }
 }
 
+export function computeRepoTrends(
+  todayRepos,
+  priorSnapshots,
+  todayDate,
+  archivedNameSet = new Set()
+) {
+  const validPriors = (Array.isArray(priorSnapshots) ? priorSnapshots : [])
+    .filter((s) => s?.date && s.date < todayDate && Array.isArray(s.repos))
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  if (validPriors.length === 0) {
+    return (Array.isArray(todayRepos) ? todayRepos : []).map((repo) => ({
+      ...repo,
+      streakDays: 1,
+      appearances7d: 1,
+      isNewEntry: false,
+      hasHistoryContext: false,
+    }));
+  }
+
+  const priorSets = validPriors.map((snap) => ({
+    date: snap.date,
+    set: new Set(
+      snap.repos
+        .map((r) => String(r?.fullName || '').trim().toLowerCase())
+        .filter(Boolean)
+    ),
+  }));
+
+  return (Array.isArray(todayRepos) ? todayRepos : []).map((repo) => {
+    const key = String(repo?.fullName || '').trim().toLowerCase();
+    if (!key) {
+      return {
+        ...repo,
+        streakDays: 1,
+        appearances7d: 1,
+        isNewEntry: false,
+        hasHistoryContext: true,
+      };
+    }
+
+    let streakDays = 1;
+    let prevCheckedDate = todayDate;
+    for (const ps of priorSets) {
+      const gap = daysBetween(ps.date, prevCheckedDate);
+      if (gap <= 2 && ps.set.has(key)) {
+        streakDays += 1;
+        prevCheckedDate = ps.date;
+      } else if (gap > 2) {
+        break;
+      } else {
+        break;
+      }
+    }
+
+    let appearances7d = 1;
+    let seenBefore = false;
+    for (const ps of priorSets) {
+      if (ps.set.has(key)) {
+        seenBefore = true;
+        if (daysBetween(ps.date, todayDate) <= 6) {
+          appearances7d += 1;
+        }
+      }
+    }
+
+    const isNewEntry = !seenBefore && !archivedNameSet.has(key);
+    return {
+      ...repo,
+      streakDays,
+      appearances7d,
+      isNewEntry,
+      hasHistoryContext: true,
+    };
+  });
+}
+
 export async function syncRadarHistory({
   historyDir,
   archiveDocPath = '',
@@ -113,12 +190,34 @@ export async function syncRadarHistory({
 
   const nowIso = payload?.updatedAt || new Date().toISOString();
   const payloadDateValid = !Number.isNaN(parseUtcDateMs(payload?.statDate));
-  if (payloadDateValid && Array.isArray(payload?.repos) && payload.repos.length > 0) {
+  let annotatedRepos = Array.isArray(payload?.repos) ? payload.repos : [];
+
+  if (payloadDateValid && annotatedRepos.length > 0) {
+    // Load strictly prior snapshots before writing today's file to compute streak/new-entry trends
+    const existingEntries = await fs.readdir(historyDir);
+    const priorSnapshots = [];
+    for (const name of existingEntries) {
+      const m = DAILY_FILE_RE.exec(name);
+      if (!m) continue;
+      const date = m[1];
+      if (Number.isNaN(parseUtcDateMs(date)) || date >= payload.statDate) continue;
+      const snap = await readJsonSafe(path.join(historyDir, name));
+      if (snap && Array.isArray(snap.repos)) {
+        priorSnapshots.push({ date, repos: snap.repos });
+      }
+    }
+    annotatedRepos = computeRepoTrends(
+      annotatedRepos,
+      priorSnapshots,
+      payload.statDate,
+      new Set(archiveMap.keys())
+    );
+
     const dailyPath = path.join(historyDir, `${payload.statDate}.json`);
     const dailySnapshot = {
       statDate: payload.statDate,
       updatedAt: nowIso,
-      repos: payload.repos,
+      repos: annotatedRepos,
     };
     await fs.writeFile(dailyPath, JSON.stringify(dailySnapshot, null, 2) + '\n', 'utf-8');
   }
@@ -257,5 +356,6 @@ export async function syncRadarHistory({
     retainedDays: dates.length,
     expiredFilesCount: expired.length,
     archivedRepoCount: sortedItems.length,
+    annotatedRepos,
   };
 }

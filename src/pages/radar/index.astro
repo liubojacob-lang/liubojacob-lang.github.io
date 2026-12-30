@@ -13,9 +13,29 @@ interface RadarRepo {
   stars: number;
   forks: number;
   starsToday?: number;
+  surgePct?: number;
   pushedAt: string;
+  createdAt?: string;
+  ageDays?: number | null;
+  license?: string;
   topics: string[];
   category: string;
+  streakDays?: number;
+  appearances7d?: number;
+  isNewEntry?: boolean;
+  hasHistoryContext?: boolean;
+}
+
+interface RadarRelease {
+  repo: string;
+  name: string;
+  group: string;
+  tag: string;
+  publishedAt: string;
+  url: string;
+  summary: string;
+  isSecurityFix?: boolean;
+  isBreaking?: boolean;
 }
 
 interface RadarAdvisory {
@@ -48,8 +68,9 @@ interface ArchiveItem {
 const ARCHIVE_DOC_URL =
   'https://github.com/liubojacob-lang/liubojacob-lang.github.io/blob/radar-data/docs/radar-archive.md';
 
-const repos: RadarRepo[] = radarData.repos || [];
-const advisories: RadarAdvisory[] = radarData.advisories || [];
+const repos: RadarRepo[] = (radarData.repos || []) as RadarRepo[];
+const releases: RadarRelease[] = ((radarData as { releases?: RadarRelease[] }).releases || []) as RadarRelease[];
+const advisories: RadarAdvisory[] = (radarData.advisories || []) as RadarAdvisory[];
 
 function formatShanghaiTime(iso: string): string {
   if (!iso) return '待同步';
@@ -75,6 +96,31 @@ function formatStars(n: number): string {
 
 function formatGain(n: number): string {
   return n.toLocaleString('en-US');
+}
+
+function computeSurge(repo: RadarRepo): number {
+  if (typeof repo.surgePct === 'number') return repo.surgePct;
+  const gain = Number(repo.starsToday) || 0;
+  const total = Math.max(1, Number(repo.stars) || 1);
+  return Number(((gain / total) * 100).toFixed(1));
+}
+
+function getTrendBadge(repo: RadarRepo): { text: string; cls: string } | null {
+  if (!repo.hasHistoryContext) return null;
+  if ((repo.streakDays || 0) >= 2) {
+    return { text: `🔥 连榜 ${repo.streakDays} 天`, cls: 'is-streak' };
+  }
+  if ((repo.appearances7d || 0) >= 2) {
+    return { text: `7日 ${repo.appearances7d} 次`, cls: 'is-repeat' };
+  }
+  if (repo.isNewEntry) {
+    return { text: '🆕 首登', cls: 'is-new' };
+  }
+  return null;
+}
+
+function isNewbornAge(ageDays: number | null | undefined): boolean {
+  return typeof ageDays === 'number' && ageDays <= 90;
 }
 
 function readJsonOptional<T>(relPath: string): T | null {
@@ -124,23 +170,25 @@ const quickDates = historyDates.slice(0, 5);
 const archiveItems: ArchiveItem[] = Array.isArray(archiveJson?.items) ? archiveJson!.items! : [];
 
 const repoCategories = [...new Set(repos.map((r) => r.category))];
+const releaseGroups = [...new Set(releases.map((r) => r.group))];
 const severities = ['CRITICAL', 'HIGH', 'MODERATE', 'LOW'].filter((s) =>
   advisories.some((a) => a.severity === s)
 );
+const newbornCount = repos.filter((r) => typeof r.ageDays === 'number' && r.ageDays <= 90).length;
 
 const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u003c');
 ---
 
 <BaseLayout
   title="工程雷达"
-  description="每日自动汇总 GitHub 昨日升星最高 Top 20 开源项目，近 90 天滚动保留完整快照，超期自动归档项目名称与地址，并同步主流 AI / MCP SDK 安全通告。"
+  description="每日自动汇总 GitHub 昨日升星最高 Top 20（含爆发率、新锐年龄、协议与连榜信号）、12 个核心 Agent/MCP SDK 发版动态及安全通告。"
 >
   <div class="container">
     <header class="page-header">
       <div class="page-eyebrow">DAILY ENGINEERING RADAR · 每日自动同步</div>
       <h1 class="page-title">GitHub 昨日升星 Top 20 与 AI 安全雷达</h1>
       <p class="page-desc">
-        由 GitHub Actions 每日北京时间 09:00 自动聚合 GitHub 全站 24 小时升星最高 Top 20 开源项目，近 {retentionDays} 天保留完整快照供按日回溯，超期自动转存项目名与地址至永久归档文档。数据源：GitHub Trending Daily · OSV.dev。
+        由 GitHub Actions 每日北京时间 09:00 自动聚合 GitHub 全站 24 小时升星最高 Top 20（附加爆发率、项目年龄、协议与连榜留存信号），并追踪核心 Agent / MCP SDK 最新发版与安全通告。近 {retentionDays} 天保留完整快照，超期自动转存永久文档。
       </p>
       <div class="radar-stats">
         <span class="mono">统计日期：<strong id="radar-stat-date">{statDate}</strong></span>
@@ -149,7 +197,9 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
         <span class="article-meta-dot" aria-hidden="true">·</span>
         <span class="mono">滚动历史：<strong>{historyDates.length} 天</strong> / {retentionDays} 天</span>
         <span class="article-meta-dot" aria-hidden="true">·</span>
-        <span class="mono">超期归档：<strong>{archiveItems.length} 项</strong></span>
+        <span class="mono">SDK 发版：<strong>{releases.length}</strong></span>
+        <span class="article-meta-dot" aria-hidden="true">·</span>
+        <span class="mono">安全公告：<strong>{advisories.length}</strong></span>
       </div>
     </header>
 
@@ -202,11 +252,15 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
         <div class="pillar-bar" style="border-bottom:none;padding-bottom:0" role="tablist">
           <button type="button" role="tab" aria-selected="true" class="pillar-btn is-active" data-radar-view="all">
             <span>全部动态</span>
-            <span class="pillar-count" id="radar-all-count">{repos.length + advisories.length}</span>
+            <span class="pillar-count" id="radar-all-count">{repos.length + releases.length + advisories.length}</span>
           </button>
           <button type="button" role="tab" aria-selected="false" class="pillar-btn" data-radar-view="repos">
             <span>昨日升星 Top 20</span>
             <span class="pillar-count" id="radar-tab-repos-count">{repos.length}</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="pillar-btn" data-radar-view="releases">
+            <span>SDK 发版雷达</span>
+            <span class="pillar-count">{releases.length}</span>
           </button>
           <button type="button" role="tab" aria-selected="false" class="pillar-btn" data-radar-view="security">
             <span>AI / MCP 安全通告</span>
@@ -222,7 +276,7 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
           id="radar-search"
           class="radar-search-input"
           type="search"
-          placeholder="筛选项目名、CVE、包名或关键词..."
+          placeholder="筛选项目名、SDK、CVE 或关键词..."
           aria-label="筛选雷达条目"
         />
       </div>
@@ -232,6 +286,18 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
         {repoCategories.map((cat) => (
           <button type="button" class="badge badge-subtle radar-chip" data-subfilter={`cat:${cat}`} data-for-view="repos">
             {cat}
+          </button>
+        ))}
+        {releaseGroups.map((grp) => (
+          <button
+            type="button"
+            class="badge badge-subtle radar-chip"
+            data-subfilter={`rel:${grp}`}
+            data-for-view="releases"
+            data-only-exact="true"
+            style="display:none"
+          >
+            {grp}
           </button>
         ))}
         {severities.map((sev) => (
@@ -249,9 +315,28 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
         <span id="radar-repos-count" style="white-space:nowrap;flex-shrink:0">共 {repos.length} 项</span>
       </div>
 
+      <div class="radar-sort-bar" aria-label="榜单排序与新锐筛选">
+        <div class="radar-sort-group">
+          <span class="mono radar-sort-label">排序：</span>
+          <button type="button" class="radar-sort-btn mono is-active" data-repo-sort="gain">
+            按涨星数
+          </button>
+          <button type="button" class="radar-sort-btn mono" data-repo-sort="surge">
+            按爆发率 %
+          </button>
+        </div>
+        <button type="button" class="radar-sort-btn mono" id="radar-newborn-toggle" aria-pressed="false">
+          ✨ 仅看新锐（≤90天）· <span id="radar-newborn-count">{newbornCount}</span>
+        </button>
+      </div>
+
       <div class="radar-repo-grid" id="radar-repo-grid">
         {repos.map((repo, idx) => {
           const rank = repo.rank || idx + 1;
+          const gain = Number(repo.starsToday) || 0;
+          const surge = computeSurge(repo);
+          const trend = getTrendBadge(repo);
+          const isNewborn = isNewbornAge(repo.ageDays);
           return (
             <a
               class="radar-repo-card"
@@ -260,7 +345,11 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
               rel="noopener"
               data-radar-item="repos"
               data-cat={repo.category}
-              data-search={`${rank} #${String(rank).padStart(2, '0')} ${repo.fullName} ${repo.description} ${repo.language} ${repo.category} ${(repo.topics || []).join(' ')}`.toLowerCase()}
+              data-rank={String(rank)}
+              data-gain={String(gain)}
+              data-surge={String(surge)}
+              data-age={typeof repo.ageDays === 'number' ? String(repo.ageDays) : ''}
+              data-search={`${rank} #${String(rank).padStart(2, '0')} ${repo.fullName} ${repo.description} ${repo.language} ${repo.category} ${repo.license || ''} ${(repo.topics || []).join(' ')}`.toLowerCase()}
             >
               <div>
                 <div class="radar-card-head">
@@ -269,14 +358,26 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
                       #{String(rank).padStart(2, '0')}
                     </span>
                     <span class="badge badge-subtle">{repo.category}</span>
+                    {trend && (
+                      <span class={`radar-trend-pill mono ${trend.cls}`}>{trend.text}</span>
+                    )}
+                    {isNewborn && (
+                      <span class="radar-trend-pill mono is-newborn">
+                        ✨ 新锐·{repo.ageDays}天
+                      </span>
+                    )}
                   </div>
-                  <span class="radar-gain-badge mono">+{formatGain(repo.starsToday || 0)} ★ 昨日</span>
+                  <span class="radar-gain-badge mono">
+                    +{formatGain(gain)} ★{surge >= 1 ? ` · +${surge}%` : ''}
+                  </span>
                 </div>
                 <h2 class="radar-repo-name mono">{repo.fullName}</h2>
                 <p class="radar-repo-desc">{repo.description}</p>
               </div>
               <div class="radar-card-foot mono">
-                <span>{repo.language} · 总计 ★ {formatStars(repo.stars)} · Forks {formatStars(repo.forks)}</span>
+                <span>
+                  {repo.language} · 总计 ★ {formatStars(repo.stars)} · Forks {formatStars(repo.forks)}{repo.license ? ` · ${repo.license}` : ''}
+                </span>
                 <span>{repo.pushedAt ? `活跃于 ${repo.pushedAt} ↗` : 'GitHub 仓库 ↗'}</span>
               </div>
             </a>
@@ -285,7 +386,56 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
       </div>
     </section>
 
-    <!-- Section 2: Security Advisories -->
+    <!-- Section 2: Core Agent / MCP SDK Releases -->
+    <section class="radar-section" id="radar-releases-section" aria-label="核心 Agent 与 MCP SDK 发版雷达">
+      <div class="section-head">
+        <span>SDK RELEASES · 核心 Agent / MCP 框架发版雷达</span>
+        <span id="radar-rel-count" style="white-space:nowrap;flex-shrink:0">共 {releases.length} 项</span>
+      </div>
+
+      {releases.length > 0 ? (
+        <div class="radar-release-grid" id="radar-release-grid">
+          {releases.map((rel) => (
+            <a
+              class="radar-release-card"
+              href={rel.url}
+              target="_blank"
+              rel="noopener"
+              data-radar-item="releases"
+              data-rel-group={rel.group}
+              data-search={`${rel.name} ${rel.repo} ${rel.group} ${rel.tag} ${rel.summary}`.toLowerCase()}
+            >
+              <div>
+                <div class="radar-release-head">
+                  <div class="radar-head-left">
+                    <span class="badge badge-subtle">{rel.group}</span>
+                    <span class="radar-version-pill mono">{rel.tag}</span>
+                    {rel.isSecurityFix && <span class="sev-badge sev-high">安全修复</span>}
+                    {rel.isBreaking && <span class="sev-badge sev-moderate">破坏性变更</span>}
+                  </div>
+                  <span class="mono radar-adv-date">{rel.publishedAt}</span>
+                </div>
+                <div class="radar-release-title-row">
+                  <h2 class="radar-release-title">{rel.name}</h2>
+                  <span class="radar-release-repo mono">{rel.repo}</span>
+                </div>
+                <p class="radar-repo-desc">{rel.summary}</p>
+              </div>
+              <div class="radar-card-foot mono">
+                <span>稳定发布版 · {rel.publishedAt}</span>
+                <span style="color:var(--accent)">GitHub Release ↗</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <div class="surface-panel" style="text-align:center;padding:28px 20px;color:var(--text-muted);font-size:0.88rem">
+          发版数据待 GitHub Actions 下次同步（本地无 Token 环境下跳过限流接口）。
+        </div>
+      )}
+    </section>
+
+    <!-- Section 3: Security Advisories -->
     <section class="radar-section" id="radar-security-section" aria-label="AI 与 MCP 安全通告">
       <div class="section-head">
         <span>SECURITY ADVISORIES · OSV.dev 漏洞与通告</span>
@@ -325,7 +475,7 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
       </div>
     </section>
 
-    <!-- Section 3: Permanent Archive (>90 days) -->
+    <!-- Section 4: Permanent Archive (>90 days) -->
     <section class="radar-section" id="radar-archive-section" aria-label="超过 90 天永久归档" style="display:none">
       <div class="section-head">
         <span>PERMANENT ARCHIVE · 超过 {retentionDays} 天自动转存（项目名与地址）</span>
@@ -372,7 +522,7 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
     </section>
 
     <div id="radar-empty" class="surface-panel" style="display:none;text-align:center;padding:36px 20px;color:var(--text-muted);font-size:0.9rem">
-      未找到符合当前筛选条件的雷达条目，请尝试清空关键词或切换分类。
+      未找到符合当前筛选条件的雷达条目，请尝试清空关键词、关闭新锐筛选或切换分类。
     </div>
 
     <div class="archive-strip">
@@ -401,14 +551,19 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
       }
 
       const viewBtns = document.querySelectorAll('[data-radar-view]');
+      const sortBtns = document.querySelectorAll('[data-repo-sort]');
+      const newbornToggle = document.getElementById('radar-newborn-toggle');
+      const newbornCountEl = document.getElementById('radar-newborn-count');
       const subFiltersWrap = document.getElementById('radar-subfilters');
       const searchInput = document.getElementById('radar-search');
       const repoSection = document.getElementById('radar-repos-section');
+      const relSection = document.getElementById('radar-releases-section');
       const secSection = document.getElementById('radar-security-section');
       const archiveSection = document.getElementById('radar-archive-section');
       const repoGrid = document.getElementById('radar-repo-grid');
       const repoHeading = document.getElementById('radar-repos-heading');
       const repoCountEl = document.getElementById('radar-repos-count');
+      const relCountEl = document.getElementById('radar-rel-count');
       const secCountEl = document.getElementById('radar-sec-count');
       const archiveCountEl = document.getElementById('radar-archive-count');
       const allCountEl = document.getElementById('radar-all-count');
@@ -420,11 +575,14 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
       const dateResetBtn = document.getElementById('radar-date-reset');
       const dateStatusEl = document.getElementById('radar-date-status');
 
+      const releasesTotal = document.querySelectorAll('[data-radar-item="releases"]').length;
       const securityTotal = document.querySelectorAll('[data-radar-item="security"]').length;
       const archiveTotal = document.querySelectorAll('[data-radar-item="archive"]').length;
 
       let activeView = 'all';
       let activeSub = 'ALL';
+      let activeSort = 'gain';
+      let newbornOnly = false;
       let activeDate = latestDate || (dateSelect ? dateSelect.value : '');
       let query = '';
 
@@ -466,7 +624,9 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
         if (!subFiltersWrap) return;
         const cats = [...new Set((repos || []).map((r) => r.category).filter(Boolean))];
         subFiltersWrap.querySelectorAll('[data-for-view="repos"]').forEach((el) => el.remove());
-        const firstSecChip = subFiltersWrap.querySelector('[data-for-view="security"]');
+        const insertBeforeEl =
+          subFiltersWrap.querySelector('[data-for-view="releases"]') ||
+          subFiltersWrap.querySelector('[data-for-view="security"]');
         cats.forEach((cat) => {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -478,8 +638,20 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
             activeSub = `cat:${cat}`;
             applyFilters();
           });
-          subFiltersWrap.insertBefore(btn, firstSecChip || null);
+          subFiltersWrap.insertBefore(btn, insertBeforeEl || null);
         });
+      };
+
+      const updateNewbornCount = () => {
+        if (!newbornCountEl) return;
+        let count = 0;
+        document.querySelectorAll('[data-radar-item="repos"]').forEach((el) => {
+          const ageRaw = el.getAttribute('data-age');
+          if (ageRaw !== null && ageRaw !== '' && Number(ageRaw) <= 90) {
+            count += 1;
+          }
+        });
+        newbornCountEl.textContent = String(count);
       };
 
       const renderRepoCards = (repos) => {
@@ -493,30 +665,70 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
             const desc = String(repo.description || '暂无简介');
             const language = String(repo.language || 'Unknown');
             const category = String(repo.category || '系统与基础设施');
+            const license = String(repo.license || '').trim();
             const topics = Array.isArray(repo.topics) ? repo.topics.join(' ') : '';
             const href = safeUrl(repo.url, fullName);
-            const searchKey = `${rank} ${rankStr} ${fullName} ${desc} ${language} ${category} ${topics}`.toLowerCase();
+            const gain = Number(repo.starsToday) || 0;
+            const stars = Number(repo.stars) || 0;
+            const surge =
+              typeof repo.surgePct === 'number'
+                ? repo.surgePct
+                : Number(((gain / Math.max(1, stars)) * 100).toFixed(1));
+            const ageVal = typeof repo.ageDays === 'number' ? repo.ageDays : null;
+
+            let trendHtml = '';
+            if (repo.hasHistoryContext) {
+              if ((Number(repo.streakDays) || 0) >= 2) {
+                trendHtml = `<span class="radar-trend-pill mono is-streak">🔥 连榜 ${Number(repo.streakDays)} 天</span>`;
+              } else if ((Number(repo.appearances7d) || 0) >= 2) {
+                trendHtml = `<span class="radar-trend-pill mono is-repeat">7日 ${Number(repo.appearances7d)} 次</span>`;
+              } else if (repo.isNewEntry) {
+                trendHtml = `<span class="radar-trend-pill mono is-new">🆕 首登</span>`;
+              }
+            }
+            const newbornHtml =
+              ageVal !== null && ageVal <= 90
+                ? `<span class="radar-trend-pill mono is-newborn">✨ 新锐·${ageVal}天</span>`
+                : '';
+            const gainLabel = `+${formatGain(gain)} ★${surge >= 1 ? ` · +${surge}%` : ''}`;
+            const searchKey = `${rank} ${rankStr} ${fullName} ${desc} ${language} ${category} ${license} ${topics}`.toLowerCase();
+            const footLeft = `${escapeHtml(language)} · 总计 ★ ${formatStars(stars)} · Forks ${formatStars(repo.forks)}${license ? ` · ${escapeHtml(license)}` : ''}`;
             const footRight = repo.pushedAt ? `活跃于 ${escapeHtml(repo.pushedAt)} ↗` : 'GitHub 仓库 ↗';
 
-            return `<a class="radar-repo-card" href="${escapeHtml(href)}" target="_blank" rel="noopener" data-radar-item="repos" data-cat="${escapeHtml(category)}" data-search="${escapeHtml(searchKey)}">
+            return `<a class="radar-repo-card" href="${escapeHtml(href)}" target="_blank" rel="noopener" data-radar-item="repos" data-cat="${escapeHtml(category)}" data-rank="${rank}" data-gain="${gain}" data-surge="${surge}" data-age="${ageVal !== null ? ageVal : ''}" data-search="${escapeHtml(searchKey)}">
               <div>
                 <div class="radar-card-head">
                   <div class="radar-head-left">
                     <span class="${top3Class}">${rankStr}</span>
                     <span class="badge badge-subtle">${escapeHtml(category)}</span>
+                    ${trendHtml}
+                    ${newbornHtml}
                   </div>
-                  <span class="radar-gain-badge mono">+${formatGain(repo.starsToday)} ★ 昨日</span>
+                  <span class="radar-gain-badge mono">${gainLabel}</span>
                 </div>
                 <h2 class="radar-repo-name mono">${escapeHtml(fullName)}</h2>
                 <p class="radar-repo-desc">${escapeHtml(desc)}</p>
               </div>
               <div class="radar-card-foot mono">
-                <span>${escapeHtml(language)} · 总计 ★ ${formatStars(repo.stars)} · Forks ${formatStars(repo.forks)}</span>
+                <span>${footLeft}</span>
                 <span>${footRight}</span>
               </div>
             </a>`;
           })
           .join('');
+        updateNewbornCount();
+      };
+
+      const sortRepoNodes = () => {
+        if (!repoGrid) return;
+        const cards = Array.from(repoGrid.querySelectorAll('[data-radar-item="repos"]'));
+        cards.sort((a, b) => {
+          const valA = Number(a.getAttribute(activeSort === 'surge' ? 'data-surge' : 'data-gain')) || 0;
+          const valB = Number(b.getAttribute(activeSort === 'surge' ? 'data-surge' : 'data-gain')) || 0;
+          if (valB !== valA) return valB - valA;
+          return (Number(a.getAttribute('data-rank')) || 99) - (Number(b.getAttribute('data-rank')) || 99);
+        });
+        cards.forEach((card) => repoGrid.appendChild(card));
       };
 
       const applyFilters = () => {
@@ -528,7 +740,12 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
 
         getSubBtns().forEach((btn) => {
           const forView = btn.getAttribute('data-for-view');
-          const showChip = !forView || activeView === 'all' || activeView === forView;
+          const onlyExact = btn.getAttribute('data-only-exact') === 'true';
+          const showChip = !forView
+            ? true
+            : onlyExact
+              ? activeView === forView
+              : activeView === 'all' || activeView === forView;
           btn.style.display = showChip ? '' : 'none';
           const isAct = btn.getAttribute('data-subfilter') === activeSub;
           btn.classList.toggle('is-active', isAct);
@@ -536,7 +753,10 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
           btn.classList.toggle('badge-subtle', !isAct);
         });
 
+        sortRepoNodes();
+
         let repoVisible = 0;
+        let relVisible = 0;
         let secVisible = 0;
         let archiveVisible = 0;
 
@@ -545,10 +765,23 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
           const subOk =
             activeSub === 'ALL' ||
             (activeSub.startsWith('cat:') && el.getAttribute('data-cat') === activeSub.slice(4));
+          const ageRaw = el.getAttribute('data-age');
+          const ageOk = !newbornOnly || (ageRaw !== null && ageRaw !== '' && Number(ageRaw) <= 90);
+          const qOk = !q || (el.getAttribute('data-search') || '').includes(q);
+          const show = viewOk && subOk && ageOk && qOk;
+          el.style.display = show ? '' : 'none';
+          if (show) repoVisible += 1;
+        });
+
+        document.querySelectorAll('[data-radar-item="releases"]').forEach((el) => {
+          const viewOk = activeView === 'all' || activeView === 'releases';
+          const subOk =
+            activeSub === 'ALL' ||
+            (activeSub.startsWith('rel:') && el.getAttribute('data-rel-group') === activeSub.slice(4));
           const qOk = !q || (el.getAttribute('data-search') || '').includes(q);
           const show = viewOk && subOk && qOk;
           el.style.display = show ? '' : 'none';
-          if (show) repoVisible += 1;
+          if (show) relVisible += 1;
         });
 
         document.querySelectorAll('[data-radar-item="security"]').forEach((el) => {
@@ -570,17 +803,34 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
           if (show) archiveVisible += 1;
         });
 
-        if (repoSection) repoSection.style.display = activeView !== 'archive' && repoVisible > 0 ? '' : 'none';
-        if (secSection) secSection.style.display = activeView !== 'archive' && secVisible > 0 ? '' : 'none';
-        if (archiveSection) archiveSection.style.display = activeView === 'archive' ? '' : 'none';
+        if (repoSection) {
+          const keepForNewborn = activeView === 'repos' && newbornOnly;
+          repoSection.style.display =
+            activeView !== 'archive' && (repoVisible > 0 || keepForNewborn) ? '' : 'none';
+        }
+        if (relSection) {
+          const showRelEmpty = activeView === 'releases' && releasesTotal === 0;
+          relSection.style.display =
+            activeView !== 'archive' && (relVisible > 0 || showRelEmpty) ? '' : 'none';
+        }
+        if (secSection) {
+          secSection.style.display = activeView !== 'archive' && secVisible > 0 ? '' : 'none';
+        }
+        if (archiveSection) {
+          archiveSection.style.display = activeView === 'archive' ? '' : 'none';
+        }
+
         if (repoCountEl) repoCountEl.textContent = `共 ${repoVisible} 项`;
+        if (relCountEl) relCountEl.textContent = `共 ${relVisible} 项`;
         if (secCountEl) secCountEl.textContent = `共 ${secVisible} 条`;
         if (archiveCountEl) archiveCountEl.textContent = `共 ${archiveVisible} 项`;
 
         const showEmpty =
           activeView === 'archive'
             ? archiveTotal > 0 && archiveVisible === 0
-            : repoVisible + secVisible === 0;
+            : activeView === 'releases'
+              ? releasesTotal > 0 && relVisible === 0
+              : repoVisible + relVisible + secVisible === 0;
         if (emptyEl) emptyEl.style.display = showEmpty ? '' : 'none';
       };
 
@@ -626,10 +876,10 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
               : `HISTORICAL SNAPSHOT · 历史榜单 Top 20（${date}）`;
         }
         if (tabReposCountEl) tabReposCountEl.textContent = String(reposForDate.length);
-        if (allCountEl) allCountEl.textContent = String(reposForDate.length + securityTotal);
+        if (allCountEl) allCountEl.textContent = String(reposForDate.length + releasesTotal + securityTotal);
 
         activeSub = 'ALL';
-        if (activeView === 'archive' || activeView === 'security') {
+        if (activeView === 'archive' || activeView === 'security' || activeView === 'releases') {
           setView('repos');
         }
         applyFilters();
@@ -641,6 +891,23 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
           applyFilters();
         });
       });
+
+      sortBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeSort = btn.getAttribute('data-repo-sort') || 'gain';
+          sortBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+          applyFilters();
+        });
+      });
+
+      if (newbornToggle) {
+        newbornToggle.addEventListener('click', () => {
+          newbornOnly = !newbornOnly;
+          newbornToggle.classList.toggle('is-active', newbornOnly);
+          newbornToggle.setAttribute('aria-pressed', String(newbornOnly));
+          applyFilters();
+        });
+      }
 
       getSubBtns().forEach((btn) => {
         btn.addEventListener('click', () => {
