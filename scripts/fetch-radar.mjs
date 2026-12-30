@@ -16,44 +16,92 @@ const CURATED_PACKAGES = [
   { name: '@anthropic-ai/sdk', ecosystem: 'npm' },
 ];
 
+const TRENDING_LANGUAGES = [
+  '',
+  'python',
+  'typescript',
+  'javascript',
+  'rust',
+  'go',
+  'c++',
+  'c',
+  'java',
+  'shell',
+  'c#',
+  'swift',
+  'kotlin',
+  'php',
+  'ruby',
+  'jupyter-notebook',
+  'html',
+  'dart',
+  'zig',
+  'vue',
+  'unknown',
+];
+
+const HTML_ENTITY_MAP = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  mdash: '—',
+  ndash: '–',
+  rsquo: '’',
+  lsquo: '‘',
+  rdquo: '”',
+  ldquo: '“',
+};
+
+function decodeHtmlEntities(str) {
+  return String(str || '').replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity) => {
+    const lower = entity.toLowerCase();
+    if (lower in HTML_ENTITY_MAP) return HTML_ENTITY_MAP[lower];
+    if (lower.startsWith('#x')) {
+      const code = Number.parseInt(lower.slice(2), 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : match;
+    }
+    if (lower.startsWith('#')) {
+      const code = Number.parseInt(lower.slice(1), 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : match;
+    }
+    return match;
+  });
+}
+
+function getYesterdayShanghaiDate() {
+  const yesterday = new Date(Date.now() - 86400 * 1000);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(yesterday);
+  const get = (type) => parts.find((p) => p.type === type)?.value || '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
 function classifyRepo(repo) {
   const hay = [
-    repo.full_name,
+    repo.fullName || repo.full_name || '',
     repo.description || '',
     ...(repo.topics || []),
   ]
     .join(' ')
     .toLowerCase();
 
-  if (hay.includes('mcp') || hay.includes('model-context-protocol') || hay.includes('model context protocol')) {
-    return 'MCP 生态';
+  if (/\b(mcp|agent|agents|agentic|claude|codex|copilot|harness|skill|skills|langgraph|promptfoo|dify|langflow|autonomous)\b|model-context-protocol/.test(hay)) {
+    return 'Agent / MCP';
   }
-  if (
-    hay.includes('eval') ||
-    hay.includes('observ') ||
-    hay.includes('tracing') ||
-    hay.includes('promptfoo') ||
-    hay.includes('langfuse') ||
-    hay.includes('benchmark')
-  ) {
-    return '评测与可观测';
+  if (/\b(llm|llms|rag|vector|embedding|rerank|eval|benchmark|tts|asr|speech|ocr|pdf|diffusion|vision|transformer|inference|openai|anthropic|ai)\b|multimodal|retriev|video/.test(hay)) {
+    return '模型与多模态';
   }
-  if (
-    hay.includes('rag') ||
-    hay.includes('retriev') ||
-    hay.includes('vector') ||
-    hay.includes('memory') ||
-    hay.includes('context') ||
-    hay.includes('rerank')
-  ) {
-    return '上下文与检索';
+  if (/\b(cli|ide|editor|browser|terminal|sdk|framework|ui|design|react|vue|next|git|docker|workflow|radar|news)\b|devtools|desktop/.test(hay)) {
+    return '开发与效率工具';
   }
-  return 'Agent 运行时';
-}
-
-function getPushedAfterDate(daysAgo = 45) {
-  const d = new Date(Date.now() - daysAgo * 86400 * 1000);
-  return d.toISOString().slice(0, 10);
+  return '系统与基础设施';
 }
 
 async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 15000) {
@@ -65,8 +113,67 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 15000) {
   return res.json();
 }
 
-async function fetchRepos() {
-  const since = getPushedAfterDate(45);
+async function fetchTextWithTimeout(url, options = {}, timeoutMs = 12000) {
+  const signal = AbortSignal.timeout(timeoutMs);
+  const res = await fetch(url, { ...options, signal });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} for ${url}`);
+  }
+  return res.text();
+}
+
+async function runPool(items, concurrency, fn) {
+  const queue = [...items];
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (queue.length > 0) {
+      const item = queue.shift();
+      await fn(item);
+    }
+  });
+  await Promise.all(workers);
+}
+
+function parseTrendingHtml(html) {
+  const articles = [...html.matchAll(/<article class="Box-row"[\s\S]*?<\/article>/g)].map((m) => m[0]);
+  const results = [];
+  for (const article of articles) {
+    const repoMatch = article.match(/<h2[^>]*>[\s\S]*?<a[^>]*href="\/([^"#?]+)"/);
+    const fullName = repoMatch ? repoMatch[1].trim() : '';
+    const gainMatch = article.match(/([\d,]+)\s+stars\s+today/i);
+    const starsToday = gainMatch ? Number(gainMatch[1].replace(/,/g, '')) : 0;
+    if (!fullName || !(starsToday > 0)) continue;
+
+    const descMatch = article.match(/<p class="col-9[^"]*"[^>]*>([\s\S]*?)<\/p>/);
+    const rawDesc = descMatch
+      ? descMatch[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+      : '';
+    const description = decodeHtmlEntities(rawDesc) || '暂无简介';
+
+    const langMatch = article.match(/itemprop="programmingLanguage">([^<]+)</);
+    const language = langMatch ? decodeHtmlEntities(langMatch[1].trim()) : 'Unknown';
+
+    const starsMatch = article.match(/href="\/[^"]+\/stargazers"[^>]*>[\s\S]*?<\/svg>\s*([\d,]+)/);
+    const stars = starsMatch ? Number(starsMatch[1].replace(/,/g, '')) : 0;
+
+    const forksMatch = article.match(/href="\/[^"]+\/forks"[^>]*>[\s\S]*?<\/svg>\s*([\d,]+)/);
+    const forks = forksMatch ? Number(forksMatch[1].replace(/,/g, '')) : 0;
+
+    results.push({
+      fullName,
+      url: `https://github.com/${fullName}`,
+      description,
+      language,
+      stars,
+      forks,
+      starsToday,
+      pushedAt: '',
+      topics: [],
+    });
+  }
+  return results;
+}
+
+async function enrichTopRepos(repos) {
   const headers = {
     Accept: 'application/vnd.github+json',
     'User-Agent': 'FullStack-AI-Radar',
@@ -76,42 +183,82 @@ async function fetchRepos() {
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
 
-  const queries = [
-    `topic:model-context-protocol pushed:>${since} stars:>200`,
-    `ai-agent pushed:>${since} stars:>500`,
-    `llm-evaluation pushed:>${since} stars:>200`,
-    `context-engineering pushed:>${since} stars:>200`,
-  ];
+  let enrichedCount = 0;
+  await runPool(repos, 5, async (repo) => {
+    try {
+      const data = await fetchJsonWithTimeout(
+        `https://api.github.com/repos/${repo.fullName}`,
+        { headers },
+        8000
+      );
+      if (data.description && String(data.description).trim()) {
+        repo.description = String(data.description).trim();
+      }
+      if (data.language) repo.language = data.language;
+      if (typeof data.stargazers_count === 'number') repo.stars = data.stargazers_count;
+      if (typeof data.forks_count === 'number') repo.forks = data.forks_count;
+      if (data.pushed_at) repo.pushedAt = String(data.pushed_at).slice(0, 10);
+      if (Array.isArray(data.topics)) repo.topics = data.topics.slice(0, 5);
+      enrichedCount += 1;
+    } catch {
+      // Silently fall back to parsed GitHub Trending HTML fields
+    }
+  });
+  if (enrichedCount > 0) {
+    console.log(`[radar] Enriched ${enrichedCount}/${repos.length} repos via GitHub REST API`);
+  }
+}
+
+async function fetchRepos() {
+  const headers = {
+    'User-Agent': 'Mozilla/5.0',
+    Accept: 'text/html,application/xhtml+xml',
+    'Accept-Language': 'en-US,en;q=0.9',
+  };
 
   const byName = new Map();
-  for (const q of queries) {
-    const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=8`;
+  let okFeeds = 0;
+  await runPool(TRENDING_LANGUAGES, 4, async (lang) => {
+    const url = lang
+      ? `https://github.com/trending/${encodeURIComponent(lang)}?since=daily`
+      : 'https://github.com/trending?since=daily';
     try {
-      const data = await fetchJsonWithTimeout(url, { headers });
-      for (const item of data.items || []) {
-        if (!item?.full_name || item.archived) continue;
-        if (!byName.has(item.full_name)) {
-          byName.set(item.full_name, {
-            fullName: item.full_name,
-            url: item.html_url,
-            description: (item.description || '暂无简介').trim(),
-            language: item.language || 'Unknown',
-            stars: item.stargazers_count || 0,
-            forks: item.forks_count || 0,
-            pushedAt: (item.pushed_at || '').slice(0, 10),
-            topics: (item.topics || []).slice(0, 5),
-            category: classifyRepo(item),
-          });
+      const html = await fetchTextWithTimeout(url, { headers }, 12000);
+      okFeeds += 1;
+      for (const item of parseTrendingHtml(html)) {
+        const prev = byName.get(item.fullName);
+        if (!prev || prev.starsToday < item.starsToday) {
+          byName.set(item.fullName, item);
         }
       }
     } catch (err) {
-      console.warn(`[radar] GitHub query warning: ${err.message}`);
+      console.warn(`[radar] Trending feed warning (${lang || 'all'}): ${err.message}`);
     }
+  });
+
+  console.log(`[radar] Parsed ${byName.size} unique repos from ${okFeeds}/${TRENDING_LANGUAGES.length} Trending feeds`);
+
+  const top20 = [...byName.values()]
+    .sort((a, b) => b.starsToday - a.starsToday || b.stars - a.stars)
+    .slice(0, 20);
+
+  if (top20.length > 0) {
+    await enrichTopRepos(top20);
   }
 
-  return [...byName.values()]
-    .sort((a, b) => b.stars - a.stars)
-    .slice(0, 18);
+  return top20.map((repo, idx) => ({
+    rank: idx + 1,
+    fullName: repo.fullName,
+    url: repo.url,
+    description: repo.description,
+    language: repo.language,
+    stars: repo.stars,
+    forks: repo.forks,
+    starsToday: repo.starsToday,
+    pushedAt: repo.pushedAt || '',
+    topics: repo.topics || [],
+    category: classifyRepo(repo),
+  }));
 }
 
 function normalizeSeverity(vuln) {
@@ -215,9 +362,13 @@ async function main() {
   const nextAdvisories = advisories.length > 0 ? advisories : previous.advisories || [];
 
   const updated = repos.length > 0 || advisories.length > 0;
+  const statDate = repos.length > 0
+    ? getYesterdayShanghaiDate()
+    : previous.statDate || getYesterdayShanghaiDate();
   const payload = {
     updatedAt: updated ? new Date().toISOString() : previous.updatedAt || new Date().toISOString(),
-    sources: ['GitHub Search API', 'OSV.dev Security Advisories'],
+    statDate,
+    sources: ['GitHub Trending Daily', 'GitHub REST API', 'OSV.dev Security Advisories'],
     repos: nextRepos,
     advisories: nextAdvisories,
   };
