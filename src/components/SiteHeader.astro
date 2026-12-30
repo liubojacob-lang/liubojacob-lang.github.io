@@ -2,11 +2,10 @@
 import { ARCHIVE_CATEGORY, CORE_CATEGORIES, getAllPosts, SITE } from '../lib/posts';
 
 interface Props {
-  wide?: boolean;
   currentPath: string;
 }
 
-const { wide = false, currentPath } = Astro.props;
+const { currentPath } = Astro.props;
 const posts = await getAllPosts();
 const featuredCount = posts.filter((p) => p.data.featured).length;
 const archivedCount = posts.length - featuredCount;
@@ -16,6 +15,7 @@ const isColumn = currentPath.startsWith('/categories/') || currentPath.startsWit
 const isWiki = currentPath.startsWith('/wiki');
 const isRadar = currentPath.startsWith('/radar') || currentPath.startsWith('/security');
 const isResources = currentPath.startsWith('/resources');
+const isLink = currentPath.startsWith('/link');
 const isAbout = currentPath.startsWith('/about');
 
 const coreCategoryCounts = CORE_CATEGORIES.map((name) => ({
@@ -25,7 +25,7 @@ const coreCategoryCounts = CORE_CATEGORIES.map((name) => ({
 ---
 
 <header class="site-header">
-  <div class:list={[wide ? 'container-wide' : 'container', 'nav-inner']}>
+  <div class="container-wide nav-inner">
     <div class="nav-left">
       <a class="brand-link" href="/">
         <svg class="brand-mark" width="22" height="22" viewBox="0 0 64 64" aria-hidden="true">
@@ -40,22 +40,32 @@ const coreCategoryCounts = CORE_CATEGORIES.map((name) => ({
           <circle class="brand-mark-dot" cx="32" cy="32" r="3" />
         </svg>
         <span class="brand-name">{SITE.title}</span>
-        <span class="brand-tag">AGENT SYSTEMS</span>
       </a>
 
       <nav class="nav-links" aria-label="主导航">
         <div class="nav-item">
-          <a class:list={['nav-link', isHome && 'is-active']} href="/">首页</a>
+          <a class:list={['nav-link', isHome && 'is-active']} href="/" aria-current={isHome ? 'page' : undefined}>首页</a>
         </div>
 
         <div class="nav-item">
-          <a class:list={['nav-link', isColumn && 'is-active']} href="/categories/">
+          <button
+            type="button"
+            class:list={['nav-link', 'nav-dropdown-trigger', isColumn && 'is-active']}
+            aria-expanded="false"
+            aria-haspopup="true"
+            data-nav-dropdown
+          >
             <span>技术专栏</span>
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <svg class="nav-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
               <path d="m6 9 6 6 6-6" />
             </svg>
-          </a>
+          </button>
           <div class="nav-dropdown" role="menu">
+            <a href="/categories/" role="menuitem">
+              <span>全部技术专栏</span>
+              <span class="dd-count">{CORE_CATEGORIES.length + 1}</span>
+            </a>
+            <div style="height:1px;background:var(--border-subtle);margin:5px 8px"></div>
             {coreCategoryCounts.map((cat) => (
               <a href={`/categories/${encodeURIComponent(cat.name)}/`} role="menuitem">
                 <span>{cat.name}</span>
@@ -75,31 +85,39 @@ const coreCategoryCounts = CORE_CATEGORIES.map((name) => ({
         </div>
 
         <div class="nav-item">
-          <a class:list={['nav-link', isWiki && 'is-active']} href="/wiki/">实战路线</a>
+          <a class:list={['nav-link', isWiki && 'is-active']} href="/wiki/" aria-current={isWiki ? 'page' : undefined}>实战路线</a>
         </div>
+
         <div class="nav-item">
-          <a class:list={['nav-link', isRadar && 'is-active']} href="/radar/">
+          <button
+            type="button"
+            class:list={['nav-link', 'nav-dropdown-trigger', isRadar && 'is-active']}
+            aria-expanded="false"
+            aria-haspopup="true"
+            data-nav-dropdown
+          >
             <span>工程雷达</span>
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <svg class="nav-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
               <path d="m6 9 6 6 6-6" />
             </svg>
-          </a>
+          </button>
           <div class="nav-dropdown" role="menu">
             <a href="/radar/" role="menuitem">
-              <span>开源热榜 Top 20</span>
-              <span class="dd-count">DAILY</span>
+              <span>开源热榜</span>
+              <span class="dd-count">TOP 20</span>
             </a>
             <a href="/security/" role="menuitem">
-              <span>SDK 发版与安全</span>
+              <span>安全与发版</span>
               <span class="dd-count">WATCH</span>
             </a>
           </div>
         </div>
+
         <div class="nav-item">
-          <a class:list={['nav-link', isResources && 'is-active']} href="/resources/">工具箱</a>
+          <a class:list={['nav-link', isResources && 'is-active']} href="/resources/" aria-current={isResources ? 'page' : undefined}>工具箱</a>
         </div>
         <div class="nav-item">
-          <a class:list={['nav-link', isAbout && 'is-active']} href="/about/">关于</a>
+          <a class:list={['nav-link', isAbout && 'is-active']} href="/about/" aria-current={isAbout ? 'page' : undefined}>关于</a>
         </div>
       </nav>
     </div>
@@ -120,7 +138,7 @@ const coreCategoryCounts = CORE_CATEGORIES.map((name) => ({
         </svg>
         <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
           <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41" />
         </svg>
       </button>
 
@@ -139,17 +157,18 @@ const coreCategoryCounts = CORE_CATEGORIES.map((name) => ({
   </div>
 </header>
 
-<!-- Mobile Drawer -->
+<!-- Mobile Drawer (aligned 1:1 in naming and order with desktop nav) -->
 <div id="mobile-drawer" class="mobile-drawer">
   <div class="mobile-drawer-panel">
-    <a class:list={[isHome && 'is-active']} href="/"><span>首页</span><span class="mono" style="font-size:0.75rem;opacity:.65">HOME</span></a>
-    <a class:list={[isWiki && 'is-active']} href="/wiki/"><span>实战路线</span><span class="mono" style="font-size:0.75rem;opacity:.65">{featuredCount} 篇</span></a>
-    <a class:list={[currentPath.startsWith('/radar') && 'is-active']} href="/radar/"><span>开源热榜雷达</span><span class="mono" style="font-size:0.75rem;opacity:.65">TOP 20</span></a>
-    <a class:list={[currentPath.startsWith('/security') && 'is-active']} href="/security/"><span>SDK 发版与安全</span><span class="mono" style="font-size:0.75rem;opacity:.65">SEC</span></a>
-    <a class:list={[currentPath.startsWith('/categories/') && 'is-active']} href="/categories/"><span>技术专栏</span><span class="mono" style="font-size:0.75rem;opacity:.65">{CORE_CATEGORIES.length + 1} 类</span></a>
-    <a class:list={[currentPath.startsWith('/archives/') && 'is-active']} href="/archives/"><span>全部归档</span><span class="mono" style="font-size:0.75rem;opacity:.65">{posts.length} 篇</span></a>
-    <a class:list={[isResources && 'is-active']} href="/resources/"><span>工具箱</span><span class="mono" style="font-size:0.75rem;opacity:.65">TOOLBOX</span></a>
-    <a class:list={[isAbout && 'is-active']} href="/about/"><span>关于本站</span><span class="mono" style="font-size:0.75rem;opacity:.65">ABOUT</span></a>
+    <a class:list={[isHome && 'is-active']} href="/" aria-current={isHome ? 'page' : undefined}><span>首页</span><span class="mono" style="font-size:0.75rem;opacity:.65">HOME</span></a>
+    <a class:list={[currentPath.startsWith('/categories/') && 'is-active']} href="/categories/" aria-current={currentPath.startsWith('/categories/') ? 'page' : undefined}><span>技术专栏</span><span class="mono" style="font-size:0.75rem;opacity:.65">{CORE_CATEGORIES.length + 1} 类</span></a>
+    <a class:list={[isWiki && 'is-active']} href="/wiki/" aria-current={isWiki ? 'page' : undefined}><span>实战路线</span><span class="mono" style="font-size:0.75rem;opacity:.65">{featuredCount} 篇</span></a>
+    <a class:list={[currentPath.startsWith('/radar') && 'is-active']} href="/radar/" aria-current={currentPath.startsWith('/radar') ? 'page' : undefined}><span>开源热榜</span><span class="mono" style="font-size:0.75rem;opacity:.65">TOP 20</span></a>
+    <a class:list={[currentPath.startsWith('/security') && 'is-active']} href="/security/" aria-current={currentPath.startsWith('/security') ? 'page' : undefined}><span>安全与发版</span><span class="mono" style="font-size:0.75rem;opacity:.65">WATCH</span></a>
+    <a class:list={[isResources && 'is-active']} href="/resources/" aria-current={isResources ? 'page' : undefined}><span>工具箱</span><span class="mono" style="font-size:0.75rem;opacity:.65">TOOLBOX</span></a>
+    <a class:list={[currentPath.startsWith('/archives/') && 'is-active']} href="/archives/" aria-current={currentPath.startsWith('/archives/') ? 'page' : undefined}><span>全部归档</span><span class="mono" style="font-size:0.75rem;opacity:.65">{posts.length} 篇</span></a>
+    <a class:list={[isLink && 'is-active']} href="/link/" aria-current={isLink ? 'page' : undefined}><span>阅读与友链</span><span class="mono" style="font-size:0.75rem;opacity:.65">LINKS</span></a>
+    <a class:list={[isAbout && 'is-active']} href="/about/" aria-current={isAbout ? 'page' : undefined}><span>关于</span><span class="mono" style="font-size:0.75rem;opacity:.65">ABOUT</span></a>
   </div>
 </div>
 

@@ -1,19 +1,62 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import pages from '../../data/legacy_pages.json';
+import {
+  ARCHIVE_CATEGORY,
+  getAllPosts,
+  getPostSlug,
+  getPostUrl,
+  ROADMAP_TRACKS,
+} from '../../lib/posts';
 
-const page = pages.series;
+const allPosts = await getAllPosts();
+const bySlug = new Map(allPosts.map((p) => [getPostSlug(p), p]));
+const featuredCount = allPosts.filter((p) => p.data.featured).length;
+const archivedCount = allPosts.length - featuredCount;
+
+const tracks = ROADMAP_TRACKS.map((track) => ({
+  ...track,
+  posts: track.slugs
+    .map((s) => bySlug.get(s))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p)),
+}));
 ---
 
-<BaseLayout title={page.title} description="聚焦生产级 Agent 系统工程三大纵深分层的核心专题清单。">
+<BaseLayout title="专题清单" description="聚焦生产级 Agent 系统工程三大纵深分层的核心专题清单。">
   <div class="container">
     <header class="page-header">
       <div class="page-eyebrow">SERIES · 专题清单</div>
-      <h1 class="page-title">{page.title}</h1>
+      <h1 class="page-title">专题清单</h1>
     </header>
 
     <article class="surface-panel">
-      <div class="prose" set:html={page.html} />
+      <div class="prose">
+        <p class="ed-meta-strip">
+          聚焦单一专精领域「生产级 Agent 系统工程」的三大纵深分层（{featuredCount} 篇核心实战） · 推荐配合 <a href="/wiki/">实战路线</a>（支持本地标记阅读进度）使用
+        </p>
+
+        {tracks.map((track, idx) => (
+          <section aria-labelledby={track.id}>
+            <h2 id={track.id}>
+              分层 {idx + 1}：{track.title}（{track.stage}，{track.posts.length} 篇）
+            </h2>
+            <p>{track.subtitle}</p>
+            <ul>
+              {track.posts.map((post) => (
+                <li>
+                  <a href={getPostUrl(post)}>{post.data.title}</a> — {post.data.description}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+
+        <h2 id="series-archive">{ARCHIVE_CATEGORY}（{archivedCount} 篇）</h2>
+        <p>
+          2026 年初的入门科普、宏观趋势、工具速查与纯前端构建/性能优化文章已统一收归{' '}
+          <a href={`/categories/${encodeURIComponent(ARCHIVE_CATEGORY)}/`}>{ARCHIVE_CATEGORY}</a>
+          （原链接 100% 保留）。动态情报见 <a href="/radar/">开源热榜</a> 与 <a href="/security/">安全与发版</a>。
+        </p>
+      </div>
     </article>
   </div>
 </BaseLayout>

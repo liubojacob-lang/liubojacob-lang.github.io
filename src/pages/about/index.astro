@@ -1,22 +1,110 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import pages from '../../data/legacy_pages.json';
+import {
+  ARCHIVE_CATEGORY,
+  getAllPosts,
+  getPostSlug,
+  getPostUrl,
+  ROADMAP_TRACKS,
+  SITE,
+} from '../../lib/posts';
 
-const page = pages.about;
+const allPosts = await getAllPosts();
+const bySlug = new Map(allPosts.map((p) => [getPostSlug(p), p]));
+const featuredCount = allPosts.filter((p) => p.data.featured).length;
+const archivedCount = allPosts.length - featuredCount;
+
+const signaturePosts = ROADMAP_TRACKS.flatMap((track) =>
+  track.slugs
+    .map((slug) => bySlug.get(slug))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p))
+);
 ---
 
-<BaseLayout title={page.title} description="关于 FullStack AI：聚焦生产级 Agent 系统工程（TypeScript 全栈）的个人技术博客。">
+<BaseLayout title="关于" description="关于 FullStack AI：聚焦生产级 Agent 系统工程（TypeScript 全栈）的个人技术博客。">
   <div class="container">
     <header class="page-header">
-      <div class="page-eyebrow">ABOUT · 关于本站</div>
-      <h1 class="page-title">{page.title}</h1>
+      <div class="page-eyebrow">ABOUT · 关于</div>
+      <h1 class="page-title">关于</h1>
       <p class="page-desc">
-        生产级 Agent 系统工程 · 把不可控的 LLM，封装进确定性的生产系统。
+        {SITE.subtitle} · {SITE.tagline}。
       </p>
     </header>
 
     <article class="surface-panel">
-      <div class="prose" set:html={page.html} />
+      <div class="prose">
+        <h2 id="intro">关于 {SITE.title}</h2>
+        <p>
+          这里是一个聚焦<strong>生产级 Agent 系统工程（Production Agent Systems Engineering · TypeScript 全栈）</strong>的个人技术博客。核心命题只有一句：<strong>{SITE.tagline}。</strong>
+        </p>
+        <p>
+          模型能力越强，围绕它的工程控制面越值钱。真实流量里的死循环调用、上下文退化与缓存失效、工具越权、检索召回失真与流式断连，都无法靠一句 Prompt 解决。本站只记录经过线上约束校验的架构权衡、排查清单与可复用工程骨架。
+        </p>
+
+        <h2 id="stack">三层纵深技术栈</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>系统分层</th>
+                <th>核心工具与工程关注点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Agent 控制面与上下文（L1–L2）</strong></td>
+                <td>有界执行循环、批量工具死循环指纹、高危审批（HITL）、分桶 Token 预算、Prompt Caching 断点与三层记忆防污染</td>
+              </tr>
+              <tr>
+                <td><strong>工具契约、检索与评测（L3–L4）</strong></td>
+                <td>MCP Server / Zod Schema 收窄、幂等限流、结构感知切分、BM25 + Dense 混合检索精排、离线 Eval CI 门禁</td>
+              </tr>
+              <tr>
+                <td><strong>流式交付与 TypeScript 全栈（L5）</strong></td>
+                <td>Node.js / Next.js BFF、POST SSE 协议防腐、前端有限状态机、AbortController 中止穿透与 PostgreSQL / Redis 状态落库</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="boundaries">写什么 &amp; 不写什么</h2>
+        <ul>
+          <li><strong>绝对主轴</strong>：生产级 Agent 运行时与控制面（Harness、Context、MCP、RAG、Streaming、Eval、可观测与沙箱安全）。</li>
+          <li><strong>实践番外</strong>：当编码 Agent（Coding Agent）被纳入团队仓库时，如何用 <code>AGENTS.md</code> 与自动化校验门禁守住交付边界。</li>
+          <li>
+            <strong>明确不再作为主线</strong>：脱离 AI 场景的纯前端构建器与 CWV 调优、通用 IDE/CLI 入门教程、宏观行业研报及基础框架语法搬运。（相关 {archivedCount} 篇旧文已保留原链接并收敛至{' '}
+            <a href={`/categories/${encodeURIComponent(ARCHIVE_CATEGORY)}/`}>{ARCHIVE_CATEGORY}</a>。）
+          </li>
+        </ul>
+
+        <h2 id="signature">{featuredCount} 篇代表作（五层架构核心 + 实践番外）</h2>
+        <ul>
+          {signaturePosts.map((post) => (
+            <li>
+              <a href={getPostUrl(post)}>{post.data.title}</a> — {post.data.badge}
+            </li>
+          ))}
+        </ul>
+
+        <h2 id="explore">站内导航</h2>
+        <ul>
+          <li><a href="/categories/">技术专栏</a> — 三大纵深核心专栏与历史归档</li>
+          <li><a href="/wiki/">实战路线</a> — 从 L1 执行骨架到 L5 流式交付的系统阅读路径</li>
+          <li><a href="/radar/">开源热榜</a> — 每日聚合 GitHub 昨日升星 Top 20 与 90 天滚动历史归档</li>
+          <li><a href="/security/">安全与发版</a> — 每日追踪核心 Agent / MCP SDK 发版与 OSV.dev 漏洞通告</li>
+          <li><a href="/resources/">工具箱</a> — 生产级 Agent 工程高频官方文档、调试工具与基础设施</li>
+          <li><a href="/archives/">全部归档</a> — 按时间线浏览全站 {allPosts.length} 篇文章</li>
+          <li><a href="/link/">阅读与友链</a> — 友情链接与一线 AI 工程博客阅读源</li>
+        </ul>
+
+        <h2 id="contact">联系方式</h2>
+        <ul>
+          <li>
+            GitHub：
+            <a href={SITE.github} rel="noopener" target="_blank">@liubojacob-lang</a>
+          </li>
+        </ul>
+      </div>
     </article>
   </div>
 </BaseLayout>

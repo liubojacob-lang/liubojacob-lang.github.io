@@ -1799,6 +1799,6 @@ AI 开发是一个快速发展的领域，保持学习和实验是最重要的�
 
 **相关文章：**
 
-- [TypeScript完全指南](/categories/%E5%89%8D%E7%AB%AF/TypeScript/)
-- [前端工程化实战](/categories/%E5%89%8D%E7%AB%AF/%E5%B7%A5%E7%A8%8B%E5%8C%96/)
-- [微前端架构设计](/categories/%E5%89%8D%E7%AB%AF/%E6%9E%B6%E6%9E%84/)
+- [TypeScript完全指南](/2026/01/21/typescript-advanced-guide/)
+- [前端工程化实战](/2026/01/21/frontend-engineering-webpack-vite/)
+- [微前端架构设计](/2026/01/21/micro-frontend-architecture/)

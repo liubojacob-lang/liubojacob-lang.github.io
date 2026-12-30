@@ -171,22 +171,26 @@ const jsonLd = {
             </aside>
           )}
 
-          {post.data.tags.length > 0 && (
-            <div class="article-tags-row">
+          <div class="article-tags-row">
+            {post.data.tags.length > 0 ? (
               <div class="rail-tags" style="margin-top:0">
                 {post.data.tags.map((tag) => (
                   <a class="rail-tag" href={`/tags/${encodeURIComponent(tag)}/`}># {tag}</a>
                 ))}
               </div>
-              <button
-                type="button"
-                id="copy-article-link"
-                class="code-copy-btn"
-              >
-                复制本文链接
-              </button>
-            </div>
-          )}
+            ) : (
+              <span class="mono" style="font-size:0.74rem;color:var(--text-muted)">
+                收录于：{post.data.category}
+              </span>
+            )}
+            <button
+              type="button"
+              id="copy-article-link"
+              class="code-copy-btn"
+            >
+              复制本文链接
+            </button>
+          </div>
         </article>
 
         <!-- Text-First 2-Column Related Reading -->
@@ -436,12 +440,27 @@ const jsonLd = {
       // 5. Copy Article Link
       const copyLinkBtn = document.getElementById('copy-article-link');
       if (copyLinkBtn) {
+        const defaultLabel = copyLinkBtn.textContent || '复制本文链接';
         copyLinkBtn.addEventListener('click', async () => {
+          const url = window.location.href;
+          let ok = false;
           try {
-            await navigator.clipboard.writeText(window.location.href);
-            copyLinkBtn.textContent = '链接已复制 ✓';
-            setTimeout(() => { copyLinkBtn.textContent = '复制本文链接'; }, 1600);
-          } catch (_) {}
+            await navigator.clipboard.writeText(url);
+            ok = true;
+          } catch (_) {
+            try {
+              const ta = document.createElement('textarea');
+              ta.value = url;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              ok = document.execCommand('copy');
+              ta.remove();
+            } catch (__) {}
+          }
+          copyLinkBtn.textContent = ok ? '链接已复制 ✓' : '复制失败，请手动复制地址栏';
+          setTimeout(() => { copyLinkBtn.textContent = defaultLabel; }, 1600);
         });
       }
 

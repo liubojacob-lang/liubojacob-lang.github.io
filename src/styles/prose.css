@@ -702,7 +702,7 @@ html[data-theme="dark"] .astro-code span {
 .link-apply-btn {
   border: 1px solid var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
 }
 
 .link-apply-btn:hover {
@@ -1018,5 +1018,72 @@ html[data-theme="dark"] .astro-code span {
 
   .prose figure.ed-diagram svg {
     min-width: 580px;
+  }
+}
+
+/* ==========================================================================
+   Print / Save as PDF Stylesheet
+   ========================================================================== */
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .skip-link,
+  .site-header,
+  .site-footer,
+  .article-rail,
+  .mobile-toc,
+  .comments-card,
+  .related-section,
+  .code-copy-btn,
+  .diagram-zoom-btn,
+  #copy-article-link,
+  .cmdk-backdrop,
+  .diagram-modal,
+  .archive-strip,
+  .interactive-checklist-bar button {
+    display: none !important;
+  }
+
+  .container,
+  .container-wide {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .article-layout {
+    display: block !important;
+    padding: 0 !important;
+  }
+
+  .article-paper {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .prose {
+    font-size: 11pt !important;
+    line-height: 1.65 !important;
+    color: #111111 !important;
+  }
+
+  .code-block-shell,
+  .prose figure.ed-diagram,
+  .key-summary-card,
+  .prose blockquote,
+  .prose table {
+    break-inside: avoid;
+  }
+
+  .prose a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+    color: #555555;
+    word-break: break-all;
   }
 }

@@ -18,7 +18,7 @@ html[data-theme="light"] {
   --text-primary: #1b1d21;
   --text-heading: #121418;
   --text-secondary: #4e545e;
-  --text-muted: #78736a;
+  --text-muted: #635e56;
 
   /* 默认点睛色：赤陶墨红（随时可改或切预设） */
   --accent: #9e361e;
@@ -76,7 +76,7 @@ html[data-theme="dark"] {
   --text-primary: #eae4da;
   --text-heading: #f5f1ea;
   --text-secondary: #b8b0a4;
-  --text-muted: #8a8277;
+  --text-muted: #9a9286;
 
   --accent: #e27d60;
   --accent-hover: #f0987e;
@@ -122,9 +122,9 @@ html[data-theme="dark"][data-accent="pine"] {
 
 /* 3. 工业信号橙 */
 html[data-accent="signal"] {
-  --accent: #d94e1f;
-  --accent-hover: #b83d14;
-  --accent-soft: rgba(217, 78, 31, 0.095);
+  --accent: #c24115;
+  --accent-hover: #9f330f;
+  --accent-soft: rgba(194, 65, 21, 0.095);
 }
 html[data-theme="dark"][data-accent="signal"] {
   --accent: #f26b3a;

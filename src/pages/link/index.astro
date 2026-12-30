@@ -170,7 +170,7 @@ const APPLY_ISSUE_URL =
             <div class="flink-list">
               {group.items.map((item) => (
                 <div class="flink-list-item">
-                  <a href={item.url} rel="noopener" target="_blank" title={item.name}>
+                  <a class="flink-item-link" href={item.url} rel="noopener" target="_blank" title={item.name}>
                     <div class="flink-item-icon">
                       <span class="flink-monogram">{item.monogram}</span>
                     </div>
@@ -245,9 +245,9 @@ const APPLY_ISSUE_URL =
     <div class="archive-strip">
       <span>需要查协议规范、SDK 文档或每日动态情报？</span>
       <div class="archive-strip-links">
-        <a href="/resources/">Agent 工程师工具箱 →</a>
-        <a href="/radar/">开源热榜 Top 20</a>
-        <a href="/security/">SDK 发版与安全</a>
+        <a href="/resources/">工具箱 →</a>
+        <a href="/radar/">开源热榜</a>
+        <a href="/security/">安全与发版</a>
       </div>
     </div>
   </div>

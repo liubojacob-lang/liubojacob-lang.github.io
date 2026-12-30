@@ -154,11 +154,8 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
       </p>
       <div class="radar-stats">
         <span class="mono">统计日期：<strong id="radar-stat-date">{statDate}</strong></span>
-        <span class="article-meta-dot" aria-hidden="true">·</span>
         <span class="mono">最近同步：<strong>{updatedLabel}</strong></span>
-        <span class="article-meta-dot" aria-hidden="true">·</span>
         <span class="mono">滚动历史：<strong>{historyDates.length} 天</strong> / {retentionDays} 天</span>
-        <span class="article-meta-dot" aria-hidden="true">·</span>
         <span class="mono">超期归档：<strong>{archiveItems.length} 项</strong></span>
       </div>
     </header>
@@ -269,11 +266,8 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
           const trend = getTrendBadge(repo);
           const isNewborn = isNewbornAge(repo.ageDays);
           return (
-            <a
+            <article
               class="radar-repo-card"
-              href={repo.url}
-              target="_blank"
-              rel="noopener"
               data-radar-item="repos"
               data-cat={repo.category}
               data-rank={String(rank)}
@@ -302,7 +296,9 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
                     +{formatGain(gain)} ★{surge >= 1 ? ` · +${surge}%` : ''}
                   </span>
                 </div>
-                <h2 class="radar-repo-name mono">{repo.fullName}</h2>
+                <h2 class="radar-repo-name mono">
+                  <a class="card-stretched-link" href={repo.url} target="_blank" rel="noopener">{repo.fullName}</a>
+                </h2>
                 <p class="radar-repo-desc">{repo.description}</p>
               </div>
               <div class="radar-card-foot mono">
@@ -311,7 +307,7 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
                 </span>
                 <span>{repo.pushedAt ? `活跃于 ${repo.pushedAt} ↗` : 'GitHub 仓库 ↗'}</span>
               </div>
-            </a>
+            </article>
           );
         })}
       </div>
@@ -370,9 +366,9 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
     <div class="archive-strip">
       <span>想盯自己项目用的 AI / MCP 框架有没有漏洞或新版本？</span>
       <div class="archive-strip-links">
-        <a href="/security/">SDK 发版与安全监控 →</a>
-        <a href="/wiki/">五层架构实战路线</a>
-        <a href="/">精选深度文章</a>
+        <a href="/security/">安全与发版 →</a>
+        <a href="/wiki/">实战路线</a>
+        <a href="/">首页精选</a>
       </div>
     </div>
   </div>
@@ -527,7 +523,7 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
             const footLeft = `${escapeHtml(language)} · 总计 ★ ${formatStars(stars)} · Forks ${formatStars(repo.forks)}${license ? ` · ${escapeHtml(license)}` : ''}`;
             const footRight = repo.pushedAt ? `活跃于 ${escapeHtml(repo.pushedAt)} ↗` : 'GitHub 仓库 ↗';
 
-            return `<a class="radar-repo-card" href="${escapeHtml(href)}" target="_blank" rel="noopener" data-radar-item="repos" data-cat="${escapeHtml(category)}" data-rank="${rank}" data-gain="${gain}" data-surge="${surge}" data-age="${ageVal !== null ? ageVal : ''}" data-search="${escapeHtml(searchKey)}">
+            return `<article class="radar-repo-card" data-radar-item="repos" data-cat="${escapeHtml(category)}" data-rank="${rank}" data-gain="${gain}" data-surge="${surge}" data-age="${ageVal !== null ? ageVal : ''}" data-search="${escapeHtml(searchKey)}">
               <div>
                 <div class="radar-card-head">
                   <div class="radar-head-left">
@@ -538,14 +534,14 @@ const latestDataPayload = JSON.stringify({ statDate, repos }).replace(/</g, '\\u
                   </div>
                   <span class="radar-gain-badge mono">${gainLabel}</span>
                 </div>
-                <h2 class="radar-repo-name mono">${escapeHtml(fullName)}</h2>
+                <h2 class="radar-repo-name mono"><a class="card-stretched-link" href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(fullName)}</a></h2>
                 <p class="radar-repo-desc">${escapeHtml(desc)}</p>
               </div>
               <div class="radar-card-foot mono">
                 <span>${footLeft}</span>
                 <span>${footRight}</span>
               </div>
-            </a>`;
+            </article>`;
           })
           .join('');
         updateNewbornCount();

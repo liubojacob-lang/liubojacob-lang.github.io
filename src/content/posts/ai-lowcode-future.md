@@ -12,7 +12,7 @@ badge: "早期归档"
 words: "2k"
 readingTime: 8
 calloutType: "archive"
-calloutHtml: "<strong>早期通识归档</strong> · 本文为 2026 年 1 月早期行业趋势讨论，已收纳至 <a href=\"/categories/%E5%8E%86%E5%8F%B2%E4%B8%8E%E8%B7%A8%E7%95%8C%E5%BD%92%E6%A1%A3/\">通识归档</a>。最新实战工程文章请前往 <a href=\"/wiki/\">实战路线</a>。"
+calloutHtml: "<strong>早期通识归档</strong> · 本文为 2026 年 1 月早期行业趋势讨论，已收纳至 <a href=\"/categories/%E5%8E%86%E5%8F%B2%E4%B8%8E%E8%B7%A8%E7%95%8C%E5%BD%92%E6%A1%A3/\">历史与跨界归档</a>。最新实战工程文章请前往 <a href=\"/wiki/\">实战路线</a>。"
 ---
 
 ## 前言
@@ -314,9 +314,9 @@ AI + 低代码不是威胁，而是赋能。它让我们从重复的编码工作
 
 **推荐阅读：**
 
-- [《AI 时代的软件开发》](/tags/AI/)
-- [《全栈工程师成长之路》](/categories/%E5%85%A8%E6%A0%88/)
-- [《低代码平台实战》](/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/)
+- [《AI 时代的软件开发》](/2026/01/26/ai-agent-software-development-paradigm/)
+- [《全栈工程师成长之路》](/categories/%E5%8E%86%E5%8F%B2%E4%B8%8E%E8%B7%A8%E7%95%8C%E5%BD%92%E6%A1%A3/)
+- [《全栈工具链效率提升实战》](/2026/01/22/fullstack-toolchain-productivity/)
 
 **讨论与交流：**  
 欢迎在评论区分享您的看法！您认为 AI + 低代码会如何改变全栈开发？让我们一起探讨未来！💬

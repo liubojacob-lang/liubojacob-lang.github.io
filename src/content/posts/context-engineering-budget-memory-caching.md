@@ -1,6 +1,6 @@
 ---
 title: "Context Engineering 实战：上下文预算、记忆分层与 Prompt Caching 成本治理"
-description: "百万级上下文窗口并没有消灭上下文退化，反而放大了注意力稀释与账单失控。本文系统拆解 2026 年生产级 Context Engineering 落地方法：前缀缓存友好的上下文拼装顺序、分桶 Token 预算分配、工具输出压缩与三层记忆架构（工作记忆 / 情景记忆 / 长期语义记忆），附 TypeScript 预算编排器与成本排查清单。"
+description: "百万上下文窗口反而放大注意力稀释与账单失控。本文拆解生产级 Context Engineering：前缀缓存断点顺序、分桶 Token 预算编排、工具输出压缩与三层记忆防污染架构，附 TypeScript 编排器与排查清单。"
 date: "2026-12-28T10:00:00.000Z"
 updated: "2026-12-28T10:00:00.000Z"
 permalink: "2026/12/28/context-engineering-budget-memory-caching"

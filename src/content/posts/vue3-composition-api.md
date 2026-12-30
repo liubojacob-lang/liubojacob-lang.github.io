@@ -12,7 +12,7 @@ badge: "早期归档"
 words: "3.8k"
 readingTime: 8
 calloutType: "archive"
-calloutHtml: "<strong>早期通识归档</strong> · 本文为 2026 年 1 月前端框架基础笔记，已收纳至 <a href=\"/categories/%E5%8E%86%E5%8F%B2%E4%B8%8E%E8%B7%A8%E7%95%8C%E5%BD%92%E6%A1%A3/\">通识归档</a>。本站现聚焦「生产级 AI 应用工程」，核心文章见 <a href=\"/wiki/\">实战路线</a>。"
+calloutHtml: "<strong>早期通识归档</strong> · 本文为 2026 年 1 月前端框架基础笔记，已收纳至 <a href=\"/categories/%E5%8E%86%E5%8F%B2%E4%B8%8E%E8%B7%A8%E7%95%8C%E5%BD%92%E6%A1%A3/\">历史与跨界归档</a>。本站现聚焦「生产级 Agent 系统工程」，核心文章见 <a href=\"/wiki/\">实战路线</a>。"
 ---
 
 ## 前言

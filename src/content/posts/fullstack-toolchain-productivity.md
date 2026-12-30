@@ -1246,9 +1246,9 @@ dev-toolkit deploy --legacy
 
 ### C. 相关文章
 
-- [《前端工程化实战》](/tags/%E5%B7%A5%E7%A8%8B%E5%8C%96/)
-- [《AI 应用实战》](/tags/AI/)
-- [《全栈开发之路》](/tags/%E5%85%A8%E6%A0%88%E5%BC%80%E5%8F%91/)
+- [《前端工程化实战》](/2026/01/21/frontend-engineering-webpack-vite/)
+- [《生产级 Agent 实战路线》](/wiki/)
+- [《历史与跨界归档》](/categories/%E5%8E%86%E5%8F%B2%E4%B8%8E%E8%B7%A8%E7%95%8C%E5%BD%92%E6%A1%A3/)
 
 ---
 

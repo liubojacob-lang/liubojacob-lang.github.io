@@ -1,6 +1,6 @@
 ---
 title: "Harness Engineering（驾驭工程）：为什么决定 Agent 生产上限的是外围骨架而非模型本身"
-description: "2026 年生产级 AI 应用的分水岭不再是换更贵的基座模型，而是围绕模型构建的 Harness（驾驭骨架）。本文系统拆解生产级 Agent Harness 的五层核心架构：工具面裁剪、有界执行与死循环熔断、确定性后置验证、状态快照与高危审批流（HITL），并区分“可卸载的模型补偿脚手架”与“长期架构控制面”，附完整 TypeScript 骨架实现与上线自查清单。"
+description: "决定生产级 Agent 上限的不再是更贵的模型，而是外围 Harness 驾驭骨架。本文拆解工具裁剪、有界循环与死循环熔断、确定性验证及高危写操作审批（HITL）五层控制面，附 TypeScript 实现与上线排查清单。"
 date: "2026-12-29T10:00:00.000Z"
 updated: "2026-12-29T10:00:00.000Z"
 permalink: "2026/12/29/harness-engineering-production-agent-architecture"

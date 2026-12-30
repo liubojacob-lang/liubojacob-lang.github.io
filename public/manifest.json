@@ -37,13 +37,13 @@
       "icons": [{ "src": "/img/web-app-manifest-192x192.png", "sizes": "192x192" }]
     },
     {
-      "name": "开源热榜 Top 20",
+      "name": "开源热榜",
       "url": "/radar/",
       "description": "GitHub 昨日升星 Top 20 与历史归档",
       "icons": [{ "src": "/img/web-app-manifest-192x192.png", "sizes": "192x192" }]
     },
     {
-      "name": "SDK 发版与安全",
+      "name": "安全与发版",
       "url": "/security/",
       "description": "核心 Agent/MCP 发版与 OSV 安全通告",
       "icons": [{ "src": "/img/web-app-manifest-192x192.png", "sizes": "192x192" }]

@@ -52,11 +52,11 @@ const categoryTabs = [
         </div>
         <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">
           <a class="hero-roadmap-link" href="/wiki/">
-            <span>五层架构实战路线</span>
+            <span>实战路线</span>
             <span aria-hidden="true">→</span>
           </a>
           <a class="hero-roadmap-link" href="/radar/" style="color:var(--text-secondary);font-weight:500">
-            <span>每日开源热榜</span>
+            <span>开源热榜</span>
             <span aria-hidden="true">↗</span>
           </a>
         </div>
@@ -128,14 +128,15 @@ const categoryTabs = [
     <section aria-label="核心实战文章流">
       <div class="section-head">
         <span id="stream-heading">CORE SYSTEM LAYERS · 核心专题</span>
-        <span id="stream-count">共 {streamPosts.length} 篇</span>
+        <span id="stream-count">共 {streamPosts.length} 篇（不含置顶封面）</span>
       </div>
 
       <div class="editorial-grid" id="editorial-stream">
-        {streamPosts.map((post) => {
+        {streamPosts.map((post, idx) => {
           const metrics = getReadingMetrics(post);
+          const spanFull = streamPosts.length % 2 === 1 && idx === streamPosts.length - 1;
           return (
-            <article class="post-row" data-stream-item data-post-cat={post.data.category}>
+            <article class:list={['post-row', spanFull && 'is-span-full']} data-stream-item data-post-cat={post.data.category}>
               <div class="post-row-meta">
                 <span>
                   <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
@@ -166,7 +167,7 @@ const categoryTabs = [
       </span>
       <div class="archive-strip-links">
         <a href="/radar/">开源热榜 →</a>
-        <a href="/security/">SDK 安全监控</a>
+        <a href="/security/">安全与发版</a>
         <a href={`/categories/${encodeURIComponent(ARCHIVE_CATEGORY)}/`}>{ARCHIVE_CATEGORY}（{archivedCount}）</a>
         <a href="/archives/">全部归档（{allPosts.length}）</a>
       </div>
@@ -177,7 +178,7 @@ const categoryTabs = [
     (() => {
       const buttons = document.querySelectorAll('[data-filter-cat]');
       const lead = document.getElementById('lead-story-card');
-      const items = document.querySelectorAll('[data-stream-item]');
+      const items = Array.from(document.querySelectorAll('[data-stream-item]'));
       const heading = document.getElementById('stream-heading');
       const countEl = document.getElementById('stream-count');
 
@@ -194,18 +195,29 @@ const categoryTabs = [
           const showLead = cat === 'ALL' || leadCat === cat;
           if (lead) lead.style.display = showLead ? '' : 'none';
 
-          let visibleCount = 0;
+          const visibleItems = [];
           items.forEach((item) => {
             const match = cat === 'ALL' || item.getAttribute('data-post-cat') === cat;
             item.style.display = match ? '' : 'none';
-            if (match) visibleCount += 1;
+            item.classList.remove('is-span-full');
+            if (match) visibleItems.push(item);
           });
+
+          if (visibleItems.length % 2 === 1) {
+            visibleItems[visibleItems.length - 1].classList.add('is-span-full');
+          }
 
           if (heading) {
             heading.textContent = cat === 'ALL' ? 'CORE SYSTEM LAYERS · 核心专题' : `LAYER · ${cat}`;
           }
           if (countEl) {
-            countEl.textContent = `共 ${visibleCount + (showLead && cat !== 'ALL' ? 1 : 0)} 篇`;
+            if (cat === 'ALL') {
+              countEl.textContent = `共 ${visibleItems.length} 篇（不含置顶封面）`;
+            } else if (showLead) {
+              countEl.textContent = `共 ${visibleItems.length + 1} 篇（含置顶封面 1 篇）`;
+            } else {
+              countEl.textContent = `共 ${visibleItems.length} 篇`;
+            }
           }
         });
       });

@@ -1,23 +1,225 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import pages from '../../data/legacy_pages.json';
 
-const page = pages.resources;
-const html = page.html.replaceAll('/resources/changelog.html', '/resources/changelog/');
+interface ResourceItem {
+  title: string;
+  badge: string;
+  url: string;
+  desc: string;
+}
+
+interface ResourceGroup {
+  id: string;
+  title: string;
+  items: ResourceItem[];
+}
+
+const RESOURCE_GROUPS: ResourceGroup[] = [
+  {
+    id: 'llm-mcp',
+    title: '模型协议与 SDK',
+    items: [
+      {
+        title: 'Model Context Protocol',
+        badge: '协议规范',
+        url: 'https://modelcontextprotocol.io/',
+        desc: 'MCP 官方规范、TypeScript / Python SDK 与传输层安全参考。',
+      },
+      {
+        title: 'MCP Inspector',
+        badge: '协议调试',
+        url: 'https://github.com/modelcontextprotocol/inspector',
+        desc: 'MCP 官方交互式调试工具，用于验证 Tool Schema、资源返回与错误边界。',
+      },
+      {
+        title: 'Anthropic Claude 文档',
+        badge: 'LLM API',
+        url: 'https://docs.anthropic.com/',
+        desc: 'Prompt Caching 断点、工具调用契约、长上下文与 Agent 工程实践指南。',
+      },
+      {
+        title: 'OpenAI API 文档',
+        badge: 'LLM API',
+        url: 'https://platform.openai.com/docs',
+        desc: 'Structured Outputs、Responses API、流式事件与 Eval 接口说明。',
+      },
+      {
+        title: 'Google AI (Gemini API)',
+        badge: '多模态 API',
+        url: 'https://ai.google.dev/',
+        desc: '长上下文缓存与多模态推理接口参考。',
+      },
+      {
+        title: 'Vercel AI SDK',
+        badge: '流式 SDK',
+        url: 'https://sdk.vercel.ai/docs',
+        desc: 'TypeScript 全栈流式输出、结构化对象生成与多模型路由统一抽象。',
+      },
+    ],
+  },
+  {
+    id: 'runtime-sandbox',
+    title: '运行时、沙箱与工作流',
+    items: [
+      {
+        title: 'E2B Sandbox',
+        badge: '安全沙箱',
+        url: 'https://e2b.dev/docs',
+        desc: '面向 AI Agent 代码执行与工具运行的微虚机隔离沙箱基础设施。',
+      },
+      {
+        title: 'Temporal',
+        badge: '持久化执行',
+        url: 'https://docs.temporal.io/',
+        desc: '适合长周期 Agent、HITL 审批挂起与跨部署断点恢复的 Durable Execution 引擎。',
+      },
+      {
+        title: 'Claude Code',
+        badge: 'Coding Agent',
+        url: 'https://docs.anthropic.com/en/docs/claude-code/overview',
+        desc: '支持仓库级规约（AGENTS.md / Skills）与命令校验闭环的终端编码 Agent。',
+      },
+      {
+        title: 'GitHub Actions',
+        badge: 'CI 硬门禁',
+        url: 'https://github.com/features/actions',
+        desc: '串联类型检查、单测、Eval 回归门禁与每日工程雷达自动同步。',
+      },
+    ],
+  },
+  {
+    id: 'rag-eval',
+    title: 'RAG、评测与可观测',
+    items: [
+      {
+        title: 'pgvector',
+        badge: '混合检索',
+        url: 'https://github.com/pgvector/pgvector',
+        desc: 'PostgreSQL 向量扩展，单库即可承载全文检索与向量混合召回。',
+      },
+      {
+        title: 'Promptfoo',
+        badge: '离线 Eval',
+        url: 'https://www.promptfoo.dev/',
+        desc: '声明式 LLM / RAG / Agent 轨迹回归评测与红队注入测试工具。',
+      },
+      {
+        title: 'Langfuse',
+        badge: '可观测性',
+        url: 'https://langfuse.com/docs',
+        desc: '开源 LLM Tracing、Token 成本归因与线上坏例回归数据集平台。',
+      },
+      {
+        title: 'Arize Phoenix',
+        badge: 'Trace / Eval',
+        url: 'https://phoenix.arize.com/',
+        desc: '开源 OpenTelemetry 原生 AI 追踪与检索 / Agent 轨迹离线评测平台。',
+      },
+      {
+        title: 'OpenTelemetry GenAI',
+        badge: '链路标准',
+        url: 'https://opentelemetry.io/docs/specs/semconv/gen-ai/',
+        desc: '串联 BFF、Agent Step、MCP Tool 与模型首字耗时的开放追踪语义规范。',
+      },
+      {
+        title: 'Zod',
+        badge: '契约校验',
+        url: 'https://zod.dev/',
+        desc: 'TypeScript 运行时 Schema 校验与类型推导，用于 MCP 入参收窄与确定性门禁。',
+      },
+    ],
+  },
+  {
+    id: 'ts-infra',
+    title: 'TypeScript 全栈基建',
+    items: [
+      {
+        title: 'TypeScript',
+        badge: '类型系统',
+        url: 'https://www.typescriptlang.org/',
+        desc: '前后端、MCP 协议与状态机共享同一套静态类型约束的工程基石。',
+      },
+      {
+        title: 'Next.js & React',
+        badge: 'BFF / UI',
+        url: 'https://nextjs.org/',
+        desc: '承载流式交互界面、API Route 协议防腐层与服务端渲染的主力组合。',
+      },
+      {
+        title: 'PostgreSQL',
+        badge: '状态与审计',
+        url: 'https://www.postgresql.org/',
+        desc: '兼顾业务事务、Checkpoint 持久化、会话落库与向量检索。',
+      },
+      {
+        title: 'Redis',
+        badge: '幂等限流',
+        url: 'https://redis.io/',
+        desc: '用于 MCP 写操作幂等锁、租户滑动窗口限流与运行态缓存。',
+      },
+    ],
+  },
+];
+
+const totalResources = RESOURCE_GROUPS.reduce((sum, g) => sum + g.items.length, 0);
 ---
 
-<BaseLayout title={page.title} description="精选 18 个生产级 Agent 系统工程与 TypeScript 全栈基础设施官方资源。">
+<BaseLayout
+  title="工具箱"
+  description={`精选 ${totalResources} 个生产级 Agent 系统工程与 TypeScript 全栈基础设施官方资源。`}
+>
   <div class="container">
     <header class="page-header">
-      <div class="page-eyebrow">TOOLBOX · 工程师工具箱</div>
-      <h1 class="page-title">{page.title}</h1>
+      <div class="page-eyebrow">TOOLBOX · 工具箱</div>
+      <h1 class="page-title">Agent 工程师工具箱</h1>
       <p class="page-desc">
-        面向生产级 Agent 系统与 TypeScript 全栈基础设施的高频官方文档、规范与安全沙箱索引。
+        面向生产级 Agent 系统与 TypeScript 全栈基础设施的高频官方文档、调试工具、规范与安全沙箱索引。
       </p>
     </header>
 
     <article class="surface-panel">
-      <div class="prose" set:html={html} />
+      <div class="prose">
+        <p class="ed-meta-strip">
+          精选 {totalResources} 个生产级 Agent 系统工程与 TypeScript 全栈基础设施官方资源 · <a href="/resources/changelog/">查看更新日志</a>
+        </p>
+
+        <nav aria-label="工具箱分类跳转" class="ed-quick-nav">
+          {RESOURCE_GROUPS.map((group) => (
+            <a href={`#${group.id}`}>{group.title}（{group.items.length}）</a>
+          ))}
+        </nav>
+
+        {RESOURCE_GROUPS.map((group) => (
+          <section aria-labelledby={group.id}>
+            <h2 id={group.id}>{group.title}</h2>
+            <div class="ed-card-grid">
+              {group.items.map((item) => (
+                <a class="ed-card" href={item.url} rel="noopener" target="_blank">
+                  <div class="ed-card-head">
+                    <span class="ed-card-title">{item.title}</span>
+                    <span class="ed-card-badge">{item.badge}</span>
+                  </div>
+                  <span class="ed-card-desc">{item.desc}</span>
+                </a>
+              ))}
+            </div>
+          </section>
+        ))}
+
+        <hr />
+        <p class="ed-meta-strip">
+          维护说明：仅收录「生产级 Agent 系统工程」主力基础设施与协议规范；变动记录见 <a href="/resources/changelog/">更新日志</a>。
+        </p>
+      </div>
     </article>
+
+    <div class="archive-strip">
+      <span>需要每日动态项目情报、SDK 发版或阅读源？</span>
+      <div class="archive-strip-links">
+        <a href="/radar/">开源热榜 →</a>
+        <a href="/security/">安全与发版</a>
+        <a href="/link/">阅读与友链</a>
+      </div>
+    </div>
   </div>
 </BaseLayout>

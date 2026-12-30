@@ -97,6 +97,11 @@ jobs:
             echo "No changes to radar-data branch."
           fi
 
+      - name: Run archive unit tests & Astro type check
+        run: |
+          node scripts/test-radar-archive.mjs
+          npm run check
+
       - name: Build Astro site
         run: npm run build
 

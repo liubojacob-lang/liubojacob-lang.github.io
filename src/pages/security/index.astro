@@ -65,23 +65,20 @@ const releaseGroups = [...new Set(releases.map((r) => r.group))];
 ---
 
 <BaseLayout
-  title="SDK 发版与安全监控"
-  description="每日自动追踪 12 个核心 Agent / MCP SDK 稳定发版与 10 个生产高频包的 OSV.dev 安全漏洞通告。"
+  title="安全与发版"
+  description={`每日自动追踪 ${releases.length} 个核心 Agent / MCP SDK 稳定发版与 OSV.dev 高频依赖安全漏洞通告。`}
 >
   <div class="container">
     <header class="page-header">
       <div class="page-eyebrow">DEPENDENCY &amp; SECURITY WATCH · 每日自动监控</div>
       <h1 class="page-title">Agent / MCP 依赖发版与安全监控</h1>
       <p class="page-desc">
-        面向生产级 Agent 技术栈，由 GitHub Actions 每日北京时间 09:00 自动汇总 10 个高频依赖的 OSV.dev 安全漏洞通告与 12 个核心 SDK / 框架的稳定发版日志，一站回答「有没有漏洞」与「该升哪个版本」。
+        面向生产级 Agent 技术栈，由 GitHub Actions 每日北京时间 09:00 自动汇总高频依赖的 OSV.dev 安全漏洞通告与 {releases.length} 个核心 SDK / 框架的稳定发版日志，一站回答「有没有漏洞」与「该升哪个版本」。
       </p>
       <div class="radar-stats">
         <span class="mono">最近同步：<strong>{updatedLabel}</strong></span>
-        <span class="article-meta-dot" aria-hidden="true">·</span>
         <span class="mono">安全漏洞通告：<strong>{advisories.length}</strong></span>
-        <span class="article-meta-dot" aria-hidden="true">·</span>
         <span class="mono">高危/严重：<strong>{highCriticalCount}</strong></span>
-        <span class="article-meta-dot" aria-hidden="true">·</span>
         <span class="mono">核心 SDK 发版：<strong>{releases.length}</strong></span>
       </div>
     </header>
@@ -149,11 +146,8 @@ const releaseGroups = [...new Set(releases.map((r) => r.group))];
 
       <div class="radar-sec-list" id="sec-adv-list">
         {advisories.map((adv) => (
-          <a
+          <article
             class="radar-sec-card"
-            href={adv.url}
-            target="_blank"
-            rel="noopener"
             data-sec-item="security"
             data-sev={adv.severity}
             data-search={`${adv.id} ${adv.cve} ${adv.packageName} ${adv.ecosystem} ${adv.summary} ${adv.severity}`.toLowerCase()}
@@ -163,7 +157,9 @@ const releaseGroups = [...new Set(releases.map((r) => r.group))];
                 <span class={`sev-badge sev-${adv.severity.toLowerCase()}`}>
                   {severityLabel[adv.severity] || adv.severity}
                 </span>
-                <span class="mono radar-adv-id">{adv.cve || adv.id}</span>
+                <a class="mono radar-adv-id card-stretched-link" href={adv.url} target="_blank" rel="noopener">
+                  {adv.cve || adv.id}
+                </a>
                 <span class="badge badge-subtle">{adv.ecosystem} · {adv.packageName}</span>
               </div>
               <span class="mono radar-adv-date">{adv.published}</span>
@@ -175,7 +171,7 @@ const releaseGroups = [...new Set(releases.map((r) => r.group))];
               </span>
               <span style="color:var(--accent)">查看详情与修复建议 ↗</span>
             </div>
-          </a>
+          </article>
         ))}
       </div>
     </section>
@@ -190,11 +186,8 @@ const releaseGroups = [...new Set(releases.map((r) => r.group))];
       {releases.length > 0 ? (
         <div class="radar-release-grid" id="sec-release-grid">
           {releases.map((rel) => (
-            <a
+            <article
               class="radar-release-card"
-              href={rel.url}
-              target="_blank"
-              rel="noopener"
               data-sec-item="releases"
               data-rel-group={rel.group}
               data-search={`${rel.name} ${rel.repo} ${rel.group} ${rel.tag} ${rel.summary}`.toLowerCase()}
@@ -210,7 +203,9 @@ const releaseGroups = [...new Set(releases.map((r) => r.group))];
                   <span class="mono radar-adv-date">{rel.publishedAt}</span>
                 </div>
                 <div class="radar-release-title-row">
-                  <h2 class="radar-release-title">{rel.name}</h2>
+                  <h2 class="radar-release-title">
+                    <a class="card-stretched-link" href={rel.url} target="_blank" rel="noopener">{rel.name}</a>
+                  </h2>
                   <span class="radar-release-repo mono">{rel.repo}</span>
                 </div>
                 <p class="radar-repo-desc">{rel.summary}</p>
@@ -219,7 +214,7 @@ const releaseGroups = [...new Set(releases.map((r) => r.group))];
                 <span>稳定发布版 · {rel.publishedAt}</span>
                 <span style="color:var(--accent)">GitHub Release ↗</span>
               </div>
-            </a>
+            </article>
           ))}
         </div>
       ) : (
@@ -236,9 +231,9 @@ const releaseGroups = [...new Set(releases.map((r) => r.group))];
     <div class="archive-strip">
       <span>想发现全站近期爆发的开源新项目与黑马仓库？</span>
       <div class="archive-strip-links">
-        <a href="/radar/">GitHub 昨日升星 Top 20 →</a>
-        <a href="/resources/">工程师工具箱</a>
-        <a href="/">精选深度文章</a>
+        <a href="/radar/">开源热榜 →</a>
+        <a href="/resources/">工具箱</a>
+        <a href="/">首页精选</a>
       </div>
     </div>
   </div>

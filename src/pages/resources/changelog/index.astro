@@ -1,19 +1,86 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import pages from '../../../data/legacy_pages.json';
 
-const page = pages.changelog;
+interface ChangelogEntry {
+  id: string;
+  version: string;
+  date: string;
+  items: string[];
+}
+
+const CHANGELOG: ChangelogEntry[] = [
+  {
+    id: 'v2-1-0',
+    version: 'v2.1.0',
+    date: '2026-12-30',
+    items: [
+      '从 legacy_pages.json 迁移为结构化 Astro 模板，便于后续持续维护。',
+      '补入 MCP Inspector（协议调试）与 Arize Phoenix（OpenTelemetry 追踪评测），形成 6 + 4 + 6 + 4 共 20 项均衡双列网格。',
+      '同步全站统一入口命名：开源热榜、安全与发版、阅读与友链。',
+    ],
+  },
+  {
+    id: 'v2-0-0',
+    version: 'v2.0.0',
+    date: '2026-12-30',
+    items: [
+      '随博客专精化收束为「生产级 Agent 系统工程」，移除 Vite、web.dev / Lighthouse 等泛前端通用条目。',
+      '新增「运行时、沙箱与工作流」分组，补入 E2B Sandbox、Temporal 与 OpenTelemetry GenAI 规范。',
+      '动态项目与安全漏洞情报拆分为独立的开源热榜（/radar/）与安全与发版（/security/），由 GitHub Actions 每日自动同步。',
+    ],
+  },
+  {
+    id: 'v1-1-0',
+    version: 'v1.1.0',
+    date: '2026-12-25',
+    items: [
+      '重构为双列卡片网格与顶部快捷分类跳转，统一纸墨极简视觉风格。',
+      '清理重复条目（Vite、Vercel、Netlify 等）并移除陈旧静态热榜区块。',
+      '修复失效内部链接与中英混杂描述。',
+    ],
+  },
+  {
+    id: 'v1-0-0',
+    version: 'v1.0.0',
+    date: '2026-01-29',
+    items: ['初始上线，汇总常用开发资源。'],
+  },
+];
 ---
 
-<BaseLayout title={page.title} description="记录技术资源导航页面的结构调整与链接校订。">
+<BaseLayout title="工具箱更新日志" description="记录技术资源导航页面的结构调整与链接校订。">
   <div class="container">
     <header class="page-header">
       <div class="page-eyebrow">CHANGELOG · 更新日志</div>
-      <h1 class="page-title">{page.title}</h1>
+      <h1 class="page-title">工具箱更新日志</h1>
     </header>
 
     <article class="surface-panel">
-      <div class="prose" set:html={page.html} />
+      <div class="prose">
+        <p class="ed-meta-strip">
+          记录工具箱页面的结构调整与链接校订 · <a href="/resources/">返回工具箱</a>
+        </p>
+
+        {CHANGELOG.map((entry) => (
+          <section aria-labelledby={entry.id}>
+            <h2 id={entry.id}>{entry.version} — {entry.date}</h2>
+            <ul>
+              {entry.items.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </section>
+        ))}
+
+        <h2 id="feedback">反馈与维护</h2>
+        <p>
+          如需补充资源或反馈失效链接，欢迎前往{' '}
+          <a href="https://github.com/liubojacob-lang/liubojacob-lang.github.io/issues" rel="noopener" target="_blank">
+            GitHub Issues
+          </a>{' '}
+          留言。
+        </p>
+      </div>
     </article>
   </div>
 </BaseLayout>
