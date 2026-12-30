@@ -4,6 +4,9 @@ dist/
 # generated types
 .astro/
 
+# local radar fallback cache
+.cache/
+
 # dependencies
 node_modules/
 

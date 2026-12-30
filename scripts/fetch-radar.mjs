@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const DATA_PATH = path.resolve(process.cwd(), 'src/data/radar.json');
+const CACHE_PATH = path.resolve(process.cwd(), '.cache/radar-last-good.json');
 
 const CURATED_PACKAGES = [
   { name: '@modelcontextprotocol/sdk', ecosystem: 'npm' },
@@ -28,15 +29,6 @@ const TRENDING_LANGUAGES = [
   'java',
   'shell',
   'c#',
-  'swift',
-  'kotlin',
-  'php',
-  'ruby',
-  'jupyter-notebook',
-  'html',
-  'dart',
-  'zig',
-  'vue',
   'unknown',
 ];
 
@@ -113,13 +105,48 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 15000) {
   return res.json();
 }
 
-async function fetchTextWithTimeout(url, options = {}, timeoutMs = 12000) {
-  const signal = AbortSignal.timeout(timeoutMs);
-  const res = await fetch(url, { ...options, signal });
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} for ${url}`);
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchTextWithRetry(url, options = {}, { timeoutMs = 12000, maxRetries = 2 } = {}) {
+  let lastErr;
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    try {
+      const signal = AbortSignal.timeout(timeoutMs);
+      const res = await fetch(url, { ...options, signal });
+      if (res.ok) {
+        return res.text();
+      }
+      const retryable = res.status === 429 || res.status >= 500;
+      lastErr = new Error(`HTTP ${res.status} for ${url}`);
+      if (!retryable || attempt === maxRetries) {
+        throw lastErr;
+      }
+      const retryAfterRaw = res.headers.get('retry-after');
+      const retryAfterSec = retryAfterRaw && /^\d+$/.test(retryAfterRaw.trim())
+        ? Number(retryAfterRaw.trim())
+        : null;
+      const baseDelay = retryAfterSec !== null
+        ? Math.min(retryAfterSec * 1000, 10000)
+        : (attempt === 0 ? 1500 : 3500);
+      const delay = baseDelay + Math.floor(Math.random() * 400);
+      console.warn(`[radar] Retrying (${attempt + 1}/${maxRetries}) after ${delay}ms: ${lastErr.message}`);
+      await sleep(delay);
+    } catch (err) {
+      lastErr = err;
+      if (attempt === maxRetries) {
+        throw lastErr;
+      }
+      if (/^HTTP 4\d\d\b/.test(err.message) && !/^HTTP 429\b/.test(err.message)) {
+        throw err;
+      }
+      const delay = (attempt === 0 ? 1500 : 3500) + Math.floor(Math.random() * 400);
+      console.warn(`[radar] Retrying (${attempt + 1}/${maxRetries}) after ${delay}ms: ${err.message}`);
+      await sleep(delay);
+    }
   }
-  return res.text();
+  throw lastErr;
 }
 
 async function runPool(items, concurrency, fn) {
@@ -218,12 +245,12 @@ async function fetchRepos() {
 
   const byName = new Map();
   let okFeeds = 0;
-  await runPool(TRENDING_LANGUAGES, 4, async (lang) => {
+  await runPool(TRENDING_LANGUAGES, 3, async (lang) => {
     const url = lang
       ? `https://github.com/trending/${encodeURIComponent(lang)}?since=daily`
       : 'https://github.com/trending?since=daily';
     try {
-      const html = await fetchTextWithTimeout(url, { headers }, 12000);
+      const html = await fetchTextWithRetry(url, { headers }, { timeoutMs: 12000, maxRetries: 2 });
       okFeeds += 1;
       for (const item of parseTrendingHtml(html)) {
         const prev = byName.get(item.fullName);
@@ -233,6 +260,8 @@ async function fetchRepos() {
       }
     } catch (err) {
       console.warn(`[radar] Trending feed warning (${lang || 'all'}): ${err.message}`);
+    } finally {
+      await sleep(200 + Math.floor(Math.random() * 200));
     }
   });
 
@@ -345,13 +374,33 @@ async function fetchAdvisories() {
     .slice(0, 16);
 }
 
-async function readExisting() {
+async function readJsonFile(filePath) {
   try {
-    const raw = await fs.readFile(DATA_PATH, 'utf-8');
+    const raw = await fs.readFile(filePath, 'utf-8');
     return JSON.parse(raw);
   } catch {
-    return { updatedAt: '', repos: [], advisories: [] };
+    return null;
   }
+}
+
+function isValidSnapshot(data) {
+  if (!data || typeof data !== 'object') return false;
+  const hasRepos = Array.isArray(data.repos) && data.repos.length > 0;
+  const hasAdvisories = Array.isArray(data.advisories) && data.advisories.length > 0;
+  return hasRepos || hasAdvisories;
+}
+
+async function readExisting() {
+  const [gitSnap, cacheSnap] = await Promise.all([
+    readJsonFile(DATA_PATH),
+    readJsonFile(CACHE_PATH),
+  ]);
+  const candidates = [gitSnap, cacheSnap].filter(isValidSnapshot);
+  if (candidates.length === 0) {
+    return { updatedAt: '', statDate: '', repos: [], advisories: [] };
+  }
+  candidates.sort((a, b) => (Date.parse(b.updatedAt || '') || 0) - (Date.parse(a.updatedAt || '') || 0));
+  return candidates[0];
 }
 
 async function main() {
@@ -373,10 +422,13 @@ async function main() {
     advisories: nextAdvisories,
   };
 
+  const serialized = JSON.stringify(payload, null, 2) + '\n';
   await fs.mkdir(path.dirname(DATA_PATH), { recursive: true });
-  await fs.writeFile(DATA_PATH, JSON.stringify(payload, null, 2) + '\n', 'utf-8');
+  await fs.writeFile(DATA_PATH, serialized, 'utf-8');
+  await fs.mkdir(path.dirname(CACHE_PATH), { recursive: true });
+  await fs.writeFile(CACHE_PATH, serialized, 'utf-8');
   console.log(
-    `[radar] Saved ${nextRepos.length} repos (fetched ${repos.length}) and ${nextAdvisories.length} advisories (fetched ${advisories.length}) to ${DATA_PATH}`
+    `[radar] Saved ${nextRepos.length} repos (fetched ${repos.length}) and ${nextAdvisories.length} advisories (fetched ${advisories.length}) to ${DATA_PATH} and ${CACHE_PATH}`
   );
 }
 

@@ -33,6 +33,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Restore & cache previous radar snapshot
+        uses: actions/cache@v4
+        with:
+          path: .cache/radar-last-good.json
+          key: radar-snapshot-${{ github.run_id }}
+          restore-keys: |
+            radar-snapshot-
+
       - name: Refresh Engineering & Security Radar data
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
