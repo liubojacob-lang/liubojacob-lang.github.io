@@ -1,10 +1,16 @@
 {
-  "updatedAt": "2026-12-30T10:22:37.353Z",
+  "updatedAt": "2026-12-31T07:42:00.163Z",
   "retentionDays": 90,
-  "latestDate": "2026-12-29",
-  "totalDays": 1,
+  "latestDate": "2026-12-30",
+  "totalDays": 2,
   "archivedRepoCount": 0,
   "dates": [
+    {
+      "date": "2026-12-30",
+      "repoCount": 20,
+      "topRepo": "cursor/plugins",
+      "topGain": 2574
+    },
     {
       "date": "2026-12-29",
       "repoCount": 20,
